@@ -332,6 +332,16 @@ textarea.in{ height:auto; padding:11px 13px; resize:none; line-height:1.5; }
 .code-input:focus{ border-color:var(--theme); background:var(--card); }
 .err{ color:#D4585C; font-size:12px; margin-top:10px; min-height:16px; }
 
+/* ── 계정(로그인 · 회원가입) ───────────── */
+.auth-switch{ display:block; width:100%; text-align:center; margin-top:14px; }
+.link-btn{ border:0; background:transparent; color:var(--accent); font-size:12px; text-underline-offset:3px; padding:8px 6px; }
+.acct-row{ display:flex; justify-content:space-between; gap:10px; padding:8px 0; border-top:1px solid var(--line); font-size:12.5px; }
+.acct-row:first-of-type{ border-top:0; padding-top:0; }
+.acct-row span:first-child{ color:var(--ink3); flex:0 0 auto; }
+.acct-row span:last-child{ font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.danger{ color:#D4585C; }
+.danger.armed{ font-weight:700; }
+
 /* ── 탭바 ─────────────────────────────── */
 .tabbar{
   position:fixed; left:50%; transform:translateX(-50%); z-index:20;
@@ -372,6 +382,10 @@ textarea.in{ height:auto; padding:11px 13px; resize:none; line-height:1.5; }
 </head>
 <body data-theme="mint">
 <div class="wrap">
+
+  <section id="screen-auth" class="screen onb" hidden>
+    <div id="auth-body"></div>
+  </section>
 
   <section id="screen-onboarding" class="screen onb" hidden>
     <div id="onb-body"></div>
@@ -662,7 +676,9 @@ var S = {
   toast:"", syncText:"연결 중…",
   obStep:"choose", obErr:"", obDraft:{ nameA:"성훈", nameB:"하연", start:"", wed:"",
     code:"", slot:"B", slotCreate:"A" },
-  claimTried:false, builtOnb:""
+  claimTried:false, builtOnb:"",
+  token:"", user:null, authChecking:false,
+  authStep:"login", authErr:"", authDraft:{ email:"", pw:"", nickname:"" }
 };
 
 /* ══════════════════════════════════════
@@ -678,7 +694,9 @@ function applyTheme(t){
 }
 
 function api(method, path, body){
-  var opt = { method:method, headers:{ "Content-Type":"application/json" } };
+  var headers = { "Content-Type":"application/json" };
+  if (S.token) headers["Authorization"] = "Bearer " + S.token;
+  var opt = { method:method, headers:headers };
   if (body) opt.body = JSON.stringify(body);
   return fetch(path, opt).then(function(res){
     return res.json().then(function(data){ return { res:res, data:data }; },
@@ -799,6 +817,17 @@ function applyRoom(room){
   var n = new Date();
   S.syncText = pad2(n.getHours()) + ":" + pad2(n.getMinutes()) + " 동기화";
   if (!S.dirty) render(); else renderTopbar();
+  syncPremium();
+}
+
+function syncPremium(){
+  /* 계정·방의 프리미엄 상태가 바뀌면 배너/광고 제거 카드를 다시 맞춘다(브리지가 있을 때만). */
+  try {
+    if (window.CoupleDDayIAP && typeof window.CoupleDDayIAP.refresh === "function") window.CoupleDDayIAP.refresh();
+  } catch(e){}
+  try {
+    if (window.__cdBridge && typeof window.__cdBridge.sync === "function") window.__cdBridge.sync();
+  } catch(e){}
 }
 
 function setCalToToday(){
@@ -811,6 +840,13 @@ function setCalToToday(){
 function refreshRoom(){
   if (!S.code) return Promise.resolve();
   return api("GET", "api/room?code=" + encodeURIComponent(S.code)).then(function(r){
+    if (r.status === 401) {
+      /* 토큰이 만료됐거나 계정이 지워졌다 -> 로그인 화면으로 */
+      drop("couple_token");
+      S.token = ""; S.user = null; S.code = ""; S.room = null;
+      S.authStep = "login"; S.authErr = "다시 로그인해 주세요";
+      render(); return;
+    }
     if (r.status === 404) {
       S.room = null; S.gone = true; S.offline = false; render(); return;
     }
@@ -861,15 +897,19 @@ function send(path, body){
    그리기
    ══════════════════════════════════════ */
 function render(){
+  var auth = byId("screen-auth");
   var onb = byId("screen-onboarding");
   var main = byId("screen-main");
   var tabbar = byId("tabbar");
-  var hasRoomScreen = !!S.code;
+  var logged = !!(S.token && S.user);
+  var hasRoomScreen = logged && !!S.code;
 
-  onb.hidden = hasRoomScreen;
+  auth.hidden = logged;
+  onb.hidden = !logged || hasRoomScreen;
   main.hidden = !hasRoomScreen;
   tabbar.hidden = !(hasRoomScreen && S.room);
 
+  if (!logged) { renderAuth(); return; }
   if (!hasRoomScreen) { renderOnboarding(); return; }
   renderTopbar();
   renderView();
@@ -1492,10 +1532,207 @@ function viewLink(){
     : "이 기기의 자리를 아직 몰라요. 위에서 골라 주세요.")).style.marginTop = "10px";
   out.push(slotCard);
 
-  var leave = el("button", "leave", "이 기기에서 연결 끊기");
-  setData(leave, { act:"leave" });
-  out.push(leave);
+  /* 내 계정 — 로그인 정보 · 로그아웃 · 계정 삭제(회원탈퇴) */
+  var acct = S.user || {};
+  var prem = !!(acct.premium || room.premium);
+  var acctCard = card("", []);
+  acctCard.appendChild(el("p", "card-title", "내 계정"));
+  [["이메일", acct.email || ""], ["닉네임", acct.nickname || "-"],
+   ["광고 제거", prem ? "사용 중" : "사용 안 함"]].forEach(function(pair){
+    var r = el("div", "acct-row");
+    r.appendChild(el("span", null, pair[0]));
+    r.appendChild(el("span", null, pair[1]));
+    acctCard.appendChild(r);
+  });
+  if (prem) acctCard.appendChild(el("p", "muted", "광고 제거는 계정에 저장돼서 다른 기기에서 로그인해도 이어져요."));
+
+  var armed = S.del && S.del.kind === "account";
+  var delBtn = el("button", "link-btn danger" + (armed ? " armed" : ""),
+    armed ? "정말 삭제할까요? 계정과 방 데이터가 지워져요 · 한 번 더 누르기"
+          : "계정 삭제 (회원탈퇴)");
+  setData(delBtn, { act:"account-del" });
+  var delWrap = el("div");
+  delWrap.style.textAlign = "center";
+  delWrap.style.marginTop = "10px";
+  delWrap.appendChild(delBtn);
+  acctCard.appendChild(delWrap);
+  acctCard.appendChild(el("p", "muted", "계정을 지우면 내 글·한마디·프리미엄이 함께 사라져요. 연인 계정이 같은 방을 쓰고 있으면 방은 그대로 남아요.")).style.textAlign = "center";
+  out.push(acctCard);
+
+  var logout = el("button", "leave", "로그아웃");
+  setData(logout, { act:"logout" });
+  out.push(logout);
   return out;
+}
+
+/* ══════════════════════════════════════
+   계정 — 로그인 · 회원가입
+   ══════════════════════════════════════ */
+function renderAuth(){
+  var body = byId("auth-body");
+  var kids = [];
+
+  kids.push(markBox([heartMark()]));
+  kids.push(el("h1", "onb-title", "우리 둘"));
+  kids.push(el("p", "onb-lead", "로그인하고 우리 둘의 방을 어느 기기에서든 이어서 써요."));
+
+  if (S.authChecking) {
+    var wc = card("center-card", []);
+    wc.appendChild(el("p", "muted", "로그인 확인 중이에요…"));
+    kids.push(wc);
+    mount(body, kids);
+    return;
+  }
+
+  var signup = S.authStep === "signup";
+  var c = card("", []);
+  c.appendChild(el("p", "card-title", signup ? "회원가입" : "로그인"));
+  if (signup) {
+    var ni = input("auth-nick", "text", S.authDraft.nickname, "예) 성훈 (비워도 돼요)");
+    ni.maxLength = 20;
+    c.appendChild(field("닉네임 (선택)", ni));
+  }
+  var ei = input("auth-email", "email", S.authDraft.email, "example@email.com");
+  ei.autocomplete = "email";
+  ei.inputMode = "email";
+  c.appendChild(field("이메일", ei));
+  var pi = input("auth-pw", "password", S.authDraft.pw, signup ? "8자 이상 · 영문+숫자" : "");
+  pi.autocomplete = signup ? "new-password" : "current-password";
+  c.appendChild(field("비밀번호", pi));
+
+  var row = el("div", "row-end");
+  row.appendChild(btn(signup ? "가입하고 시작하기" : "로그인", "primary wide", { act: signup ? "auth-signup" : "auth-login" }));
+  c.appendChild(row);
+
+  var sw = el("button", "link-btn auth-switch", signup ? "이미 계정이 있어요 · 로그인" : "처음이세요? 회원가입");
+  setData(sw, { act: signup ? "auth-go-login" : "auth-go-signup" });
+  c.appendChild(sw);
+  kids.push(c);
+
+  if (S.authErr) kids.push(el("p", "err", S.authErr));
+  kids.push(el("p", "onb-note", "이메일은 로그인과 계정 관리에만 써요. 광고나 다른 곳에 넘기지 않아요."));
+  mount(body, kids);
+}
+
+function readAuthInputs(){
+  var e = byId("auth-email"), p = byId("auth-pw"), n = byId("auth-nick");
+  if (e) S.authDraft.email = e.value;
+  if (p) S.authDraft.pw = p.value;
+  if (n) S.authDraft.nickname = n.value;
+  return S.authDraft;
+}
+
+function authLogin(){
+  var d = readAuthInputs();
+  var email = String(d.email || "").trim(), pw = String(d.pw || "");
+  if (!email || !pw) { S.authErr = "이메일과 비밀번호를 넣어 주세요"; render(); return Promise.resolve(); }
+  if (S.busy) return Promise.resolve();
+  S.busy = true; S.authErr = "";
+  return api("POST", "api/auth/login", { email:email, password:pw }).then(function(r){
+    S.busy = false;
+    if (!r.ok || !r.data.token) {
+      S.authErr = (r.data && r.data.error) || "로그인하지 못했어요";
+      render(); return;
+    }
+    finishAuth(r.data.token, r.data.user);
+  });
+}
+
+function authSignup(){
+  var d = readAuthInputs();
+  var email = String(d.email || "").trim(), pw = String(d.pw || ""), nick = String(d.nickname || "").trim();
+  if (!email) { S.authErr = "이메일을 넣어 주세요"; render(); return Promise.resolve(); }
+  if (pw.length < 8) { S.authErr = "비밀번호는 8자 이상으로 넣어 주세요"; render(); return Promise.resolve(); }
+  if (S.busy) return Promise.resolve();
+  S.busy = true; S.authErr = "";
+  return api("POST", "api/auth/signup", { email:email, password:pw, nickname:nick }).then(function(r){
+    S.busy = false;
+    if (!r.ok || !r.data.token) {
+      S.authErr = (r.data && r.data.error) || "가입하지 못했어요";
+      render(); return;
+    }
+    finishAuth(r.data.token, r.data.user);
+  });
+}
+
+function finishAuth(token, user){
+  S.token = token;
+  store("couple_token", token);
+  S.authDraft = { email:"", pw:"", nickname:"" };
+  S.authErr = "";
+  S.authChecking = false;
+  S.user = user || null;
+  S.claimTried = false;
+  S.dirty = false;
+  S.tab = "home";
+  if (S.user && S.user.roomCode) {
+    S.code = S.user.roomCode;
+    store("couple_code", S.code);
+    setCalToToday();
+    render();
+    refreshRoom();
+  } else {
+    S.code = "";
+    S.room = null;
+    S.obStep = "choose";
+    render();
+  }
+  syncPremium();
+  /* 기기에 남아 있던 '광고 제거' 구매가 아직 계정에 없으면 서버에 올려 둔다 */
+  if (S.user && !S.user.premium && read("cd_ad_removed") === "1" &&
+      (!read("cd_ad_removed_who") || read("cd_ad_removed_who") === S.user.email)) {
+    claimPremium("restore");
+  }
+}
+
+function claimPremium(source){
+  /* 인앱결제 완료·복원을 계정에 저장한다(방에 있으면 연인에게도 적용). 호출: 브리지 or 위 */
+  if (!S.token) return Promise.resolve(false);
+  return api("POST", "api/premium", { sku:"ad_remove", action: source || "purchase" }).then(function(r){
+    if (!r.ok) return false;
+    if (r.data.user) S.user = r.data.user;
+    if (S.room) S.room.premium = true;
+    store("cd_ad_removed", "1");
+    if (S.user) store("cd_ad_removed_who", S.user.email || "");
+    syncPremium();
+    if (S.code && S.room) render();
+    return true;
+  });
+}
+
+function clearLocalAccount(){
+  drop("couple_token"); drop("couple_code"); drop("couple_slot");
+  drop("cd_ad_removed"); drop("cd_ad_removed_who");
+  S.token = ""; S.user = null; S.authChecking = false;
+  S.code = ""; S.room = null; S.gone = false; S.offline = false;
+  S.tab = "home"; S.claimTried = false; S.editing = null; S.del = null; S.dirty = false;
+  S.authStep = "login"; S.authDraft = { email:"", pw:"", nickname:"" };
+}
+
+function doLogout(){
+  if (S.token) api("POST", "api/auth/logout");
+  if (S.code) store("couple_last", S.code);
+  clearLocalAccount();
+  S.authErr = "로그아웃했어요";
+  render();
+  syncPremium();
+}
+
+function deleteAccount(){
+  return api("DELETE", "api/auth/me").then(function(r){
+    if (!r.ok) {
+      S.del = null;
+      toast((r.data && r.data.error) || "계정을 지우지 못했어요");
+      render();
+      return;
+    }
+    drop("couple_last");
+    clearLocalAccount();
+    S.authErr = "";
+    render();
+    syncPremium();
+    toast("계정을 삭제했어요");
+  });
 }
 
 /* ══════════════════════════════════════
@@ -1512,13 +1749,26 @@ function renderOnboarding(){
 
   if (S.obStep === "choose") {
     var box = card("", []);
+    if (S.user && S.user.email) {
+      var who = el("p", "kicker", (S.user.nickname || "회원") + "님 · " + S.user.email);
+      who.style.textAlign = "center";
+      who.style.color = "var(--ink3)";
+      who.style.fontSize = "12px";
+      who.style.marginBottom = "12px";
+      box.appendChild(who);
+    }
     var acts = el("div", "onb-actions");
     acts.appendChild(btn("✨ 새 커플 코드 만들기", "primary wide", { act:"ob-create" }));
     acts.appendChild(btn("🔗 받은 코드로 연결하기", "wide", { act:"ob-join" }));
-    var last = read("couple_last");
-    if (/^\d{6}$/.test(last)) acts.appendChild(btn("🕊️ 이전 방으로 돌아가기", "ghost wide", { act:"ob-restore", code:last }));
+    var last = read("couple_last") || read("couple_code");
+    if (/^\d{6}$/.test(last)) acts.appendChild(btn("🕊️ 이전 방으로 돌아가기 (" + last + ")", "ghost wide", { act:"ob-restore", code:last }));
     box.appendChild(acts);
     box.appendChild(el("p", "onb-note", "코드는 숫자 6자리예요. 먼저 시작한 사람이 코드를 만들고, 상대가 그 코드를 넣으면 둘만의 방이 열려요."));
+    if (S.user && S.user.email) {
+      var lo = el("button", "link-btn auth-switch", "다른 계정으로 로그인할게요");
+      setData(lo, { act:"logout" });
+      box.appendChild(lo);
+    }
     kids.push(box);
 
   } else if (S.obStep === "create") {
@@ -1592,11 +1842,21 @@ function num(v, fallback){
 function act(name, d){
   d = d || {};
   var room = S.room;
-  if (S.del && name !== "ev-del" && name !== "prep-del" && name !== "plan-del") S.del = null;
+  if (S.del && name !== "ev-del" && name !== "prep-del" && name !== "plan-del" && name !== "account-del") S.del = null;
 
   switch (name) {
     case "tab": setTab(d.tab); return;
     case "retry": return refreshRoom().then(render);
+
+    /* 계정 */
+    case "auth-go-signup": S.authStep = "signup"; S.authErr = ""; render(); return;
+    case "auth-go-login": S.authStep = "login"; S.authErr = ""; render(); return;
+    case "auth-login": return authLogin();
+    case "auth-signup": return authSignup();
+    case "logout": return doLogout();
+    case "account-del":
+      if (!(S.del && S.del.kind === "account")) { S.del = { kind:"account" }; render(); return; }
+      return deleteAccount();
 
     /* 온보딩 */
     case "ob-create":
@@ -1791,26 +2051,17 @@ function act(name, d){
         if (r && r.ok) toast("결혼 예정일을 지웠어요");
       });
     }
-    case "ob-restore":
-      return api("POST", "api/room/join", { code:d.code }).then(function(r){
-        if (!r.ok) {
-          S.obErr = "그 방을 찾지 못했어요";
-          drop("couple_last");
-          renderOnboarding();
-          return;
-        }
-        S.code = r.data.code || d.code;
-        store("couple_code", S.code);
-        S.room = r.data.room;
-        S.claimTried = true;
-        store("couple_theme", r.data.room.theme);
-        applyTheme(r.data.room.theme);
-        S.tab = "home";
-        setCalToToday();
-        render();
-      });
+    case "ob-restore": {
+      /* 이전 방 코드를 넣고 들어가기 단계로 — 계정이 자리(A/B)를 골라 이어받는다 */
+      var prev = d.code || read("couple_last") || read("couple_code");
+      if (!CD.codeOk(prev)) { toast("이전 방 코드를 찾지 못했어요"); return; }
+      S.obDraft.code = prev;
+      S.obStep = "join"; S.obErr = "";
+      render(); return;
+    }
 
     case "leave":
+      /* 방에서 나와서 새로 시작(계정에 저장된 방은 새 방을 만들거나 새 코드로 들어가면 바뀜) */
       if (S.code) store("couple_last", S.code);
       drop("couple_code"); drop("couple_slot");
       S.code = ""; S.room = null; S.gone = false; S.obStep = "choose"; S.obErr = "";
@@ -1866,6 +2117,7 @@ function createRoom(){
     }
     S.code = r.data.code;
     store("couple_code", S.code);
+    if (r.data.user) S.user = r.data.user;
     S.room = r.data.room;
     S.claimTried = true;
     store("couple_theme", r.data.room.theme);
@@ -1873,6 +2125,7 @@ function createRoom(){
     S.tab = "link";
     setCalToToday();
     render();
+    syncPremium();
     toast("코드가 만들어졌어요. 상대에게 보내 주세요!");
   });
 }
@@ -1893,9 +2146,16 @@ function joinRoom(){
       renderOnboarding();
       return;
     }
+    if (!r.data.room || !r.data.room.me) {
+      /* 그 자리가 이미 다른 계정에 잡혀 있으면 다른 자리를 골라야 한다 */
+      S.obErr = "그 자리는 이미 쓰고 있어요. 상대가 쓰지 않는 자리를 골라 주세요.";
+      renderOnboarding();
+      return;
+    }
     S.code = code;
     store("couple_code", code);
-    store("couple_slot", (r.data.room && r.data.room.me) || S.obDraft.slot || "B");
+    store("couple_slot", r.data.room.me || S.obDraft.slot || "B");
+    if (r.data.user) S.user = r.data.user;
     S.room = r.data.room;
     S.claimTried = true;
     store("couple_theme", r.data.room.theme);
@@ -1903,6 +2163,7 @@ function joinRoom(){
     S.tab = "home";
     setCalToToday();
     render();
+    syncPremium();
     toast("연결됐어요");
   });
 }
@@ -1971,6 +2232,9 @@ document.addEventListener("input", function(e){
     else if (id === "ob-wed") S.obDraft.wed = v;
     else if (id === "ob-code") S.obDraft.code = v;
   }
+  else if (id === "auth-email") S.authDraft.email = t.value;
+  else if (id === "auth-pw") S.authDraft.pw = t.value;
+  else if (id === "auth-nick") S.authDraft.nickname = t.value;
   else if (id === "note-text") S.noteDraft = t.value;
   else if (id === "ev-title" || id === "ev-time") saveEvDraft();
   else if (id === "prep-title" || id === "prep-cost") savePrepDraft();
@@ -1980,9 +2244,41 @@ document.addEventListener("input", function(e){
 
 function boot(){
   applyTheme(read("couple_theme") || "mint");
+  S.token = (read("couple_token") || "").trim();
   S.code = (read("couple_code") || "").trim();
+  if (S.token) { S.authChecking = true; S.user = null; }
+  else { S.code = ""; }
   render();
-  if (S.code) refreshRoom();
+  if (S.token) {
+    api("GET", "api/auth/me").then(function(r){
+      S.authChecking = false;
+      if (r.ok && r.data.user) {
+        var u = r.data.user;
+        S.user = u;
+        S.dirty = false;
+        if (u.roomCode) {
+          S.code = u.roomCode;
+          store("couple_code", S.code);
+          if (!S.calY) setCalToToday();
+          render();
+          refreshRoom();
+        } else {
+          S.code = ""; S.room = null; S.obStep = "choose";
+          render();
+        }
+        syncPremium();
+        if (!u.premium && read("cd_ad_removed") === "1" &&
+            (!read("cd_ad_removed_who") || read("cd_ad_removed_who") === u.email)) {
+          claimPremium("restore");
+        }
+      } else {
+        drop("couple_token");
+        S.token = ""; S.user = null; S.code = ""; S.room = null;
+        if (r.status === 401) S.authErr = "다시 로그인해 주세요";
+        render();
+      }
+    });
+  }
   startPolling();
 }
 
@@ -2013,6 +2309,11 @@ CD.applyRoom = applyRoom;
 CD.setTab = setTab;
 CD.toast = toast;
 CD.slotName = slotName;
+CD.claimPremium = claimPremium;
+CD.logout = doLogout;
+CD.authLogin = authLogin;
+CD.authSignup = authSignup;
+CD.deleteAccount = deleteAccount;
 CD.MOODS = MOODS;
 CD.THEMES = THEMES;
 CD.catsFor = CD.catsFor;

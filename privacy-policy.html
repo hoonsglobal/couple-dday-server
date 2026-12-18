@@ -122,21 +122,21 @@
 </head>
 <body>
 <div class="wrap">
-
   <header class="top">
     <div class="kicker">개인정보처리방침 · Privacy Policy</div>
     <h1>🤍 우리 둘 개인정보처리방침</h1>
     <p class="meta">
       <span>앱 이름: 우리 둘</span> · <span>패키지명: <code>com.hoonsglobal.coupledday</code></span><br />
-      <span>개발·운영: 훈스글로벌 (대표 임성훈)</span> · <span>시행일: 2026년 12월 15일</span>
+      <span>개발·운영: 훈스글로벌 (대표 임성훈)</span> · <span>시행일: 2026년 12월 18일</span>
     </p>
   </header>
 
   <div class="summary">
     <strong>한눈에 보기</strong>
     <ul>
-      <li><strong>회원가입도, 로그인도 없습니다.</strong> 전화번호·이메일·주소 같은 정보를 따로 받지 않습니다.</li>
-      <li>둘이 함께 쓰는 <strong>방 데이터(이름·날짜·일정·준비 항목·한마디)</strong>는 서비스 제공을 위해 <strong>개발자 서버에 저장</strong>됩니다.</li>
+      <li><strong>이메일 회원가입·로그인</strong>이 있습니다. 이메일·비밀번호(암호화 저장)·닉네임(선택)을 받습니다.</li>
+      <li>둘을 함께 쓰게 하는 <strong>방 데이터(이름·날짜·일정·준비 항목·한마디)</strong>는 서비스 제공을 위해 <strong>개발자 서버에 저장</strong>됩니다.</li>
+      <li><strong>앱 안에서 계정을 삭제(회원탈퇴)</strong>할 수 있고, 계정을 지우면 저장된 계정 정보·방 데이터도 함께 정리됩니다.</li>
       <li>그 밖의 설정은 <strong>이용자 기기 안에만</strong> 저장됩니다.</li>
       <li>광고는 <strong>구글 AdMob</strong>이, 결제는 <strong>구글 플레이 결제</strong>가 처리하며 각각 구글의 정책이 적용됩니다.</li>
     </ul>
@@ -150,9 +150,23 @@
 
   <h2><span class="num">1.</span>서비스에 저장되는 정보</h2>
   <p>
-    앱은 <strong>계정을 만들지 않습니다.</strong> 둘을 연결하는 <strong>6자리 커플 코드</strong> 하나로 방을 구분하며,
-    그 방을 함께 보는 데 필요한 아래 정보가 <strong>개발자가 운영하는 서버</strong>에 저장됩니다.
+    앱은 <strong>이메일 계정</strong>으로 로그인하며, 로그인한 사람의 <strong>커플 방</strong>을 <strong>개발자가 운영하는 서버</strong>에 저장합니다.
+    방은 6자리 <strong>커플 코드</strong>로 상대와 연결되고, 계정에는 내 방 코드·자리(A/B)·프리미엄 상태가 저장됩니다.
   </p>
+  <h3>가. 계정 정보</h3>
+  <table>
+    <thead>
+      <tr><th>항목</th><th>내용</th><th>목적</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>이메일</td><td>가입·로그인에 쓰는 이메일 주소</td><td>회원 식별, 로그인, 계정 관리</td></tr>
+      <tr><td>비밀번호</td><td>원문은 저장하지 않고 <strong>단방향 암호화(해시)</strong>된 값만 저장</td><td>로그인 확인</td></tr>
+      <tr><td>닉네임 (선택)</td><td>가입할 때 입력한 표시 이름</td><td>화면 표시</td></tr>
+      <tr><td>로그인 토큰</td><td>로그인한 기기에 발급되는 무작위 토큰(서버에는 해시만 저장)</td><td>다시 열 때 로그인 유지</td></tr>
+      <tr><td>방 연결 정보</td><td>내 방 코드, 내 자리(A/B), 프리미엄 여부·구매 시각</td><td>다른 기기에서 로그인해도 내 방·자리·프리미엄 복원</td></tr>
+    </tbody>
+  </table>
+  <h3>나. 커플 방 데이터</h3>
   <table>
     <thead>
       <tr><th>항목</th><th>내용</th><th>목적</th></tr>
@@ -179,19 +193,24 @@
       <tr><th>저장 항목</th><th>키</th><th>목적</th></tr>
     </thead>
     <tbody>
+      <tr><td>로그인 토큰</td><td><code>couple_token</code></td><td>로그인 상태 유지(다시 열 때 자동 로그인)</td></tr>
       <tr><td>마지막으로 쓰던 커플 코드</td><td><code>couple_code</code>, <code>couple_last</code></td><td>앱을 다시 열 때 그 방으로 바로 들어가기</td></tr>
       <tr><td>내 자리(A/B)</td><td><code>couple_slot</code></td><td>이 기기가 A인지 B인지 기억</td></tr>
       <tr><td>고른 테마</td><td><code>couple_theme</code></td><td>화면 분위기 유지</td></tr>
-      <tr><td>광고 제거 구매 여부</td><td><code>cd_ad_removed</code></td><td>구매한 혜택(광고 없이 쓰기) 적용</td></tr>
+      <tr><td>광고 제거 구매 여부</td><td><code>cd_ad_removed</code>, <code>cd_ad_removed_who</code></td><td>구매한 혜택(광고 없이 쓰기) 적용</td></tr>
     </tbody>
   </table>
-  <p class="note">앱을 삭제하거나 앱 데이터를 지우면 위 값은 기기에서 함께 사라집니다.</p>
+  <p class="note">앱을 삭제하거나 앱 데이터를 지우면 위 값은 기기에서 함께 사라집니다. 로그아웃하면 기기의 토큰과 광고 제거 표시가 지워집니다.</p>
 
-  <h2><span class="num">3.</span>보관 기간과 삭제</h2>
+  <h2><span class="num">3.</span>보관 기간과 삭제·회원탈퇴</h2>
   <ul>
-    <li><strong>방 데이터:</strong> 두 사람이 방을 쓰는 동안 보관되며, 삭제를 요청하시면 지체 없이 지웁니다(아래 문의처).</li>
-    <li><strong>기기 안의 값:</strong> 앱 삭제 또는 데이터 초기화로 언제든 직접 지울 수 있습니다.</li>
-    <li><strong>광고·결제 정보:</strong> 구글이 자체 정책에 따라 보관·처리하며, 개발자는 보관하지 않습니다.</li>
+    <li><strong>계정 정보:</strong> 회원으로 이용하는 동안 보관하며, <strong>앱 안의 「계정 삭제(회원탈퇴)」</strong>로 언제든 직접 지울 수 있습니다.
+      (앱 → <strong>연결</strong> 탭 → 내 계정 → <strong>계정 삭제</strong> 버튼을 두 번 누르면 삭제)</li>
+    <li><strong>계정을 삭제하면:</strong> 이메일·비밀번호 해시·닉네임·로그인 토큰·구매 기록이 지워지고 즉시 로그아웃되며 다시 로그인할 수 없습니다.</li>
+    <li><strong>커플 방 데이터:</strong> 이 방을 쓰는 계정이 나 하나뿐이면 방의 일정·준비 항목·주제·한마디까지 함께 삭제됩니다.
+      연인 계정이 같은 방을 계속 쓰고 있으면 방은 남기고, 나의 자리·표시 이름·한마디만 지웁니다.</li>
+    <li><strong>기기 안의 값:</strong> 앱 삭제·데이터 초기화 또는 로그아웃으로 언제든 직접 지울 수 있습니다.</li>
+    <li><strong>광고·결제 정보:</strong> 구글이 자체 정책에 따라 보관·처리하며, 개발자는 카드·결제 수단 정보를 보관하지 않습니다.</li>
   </ul>
 
   <h2><span class="num">4.</span>광고 (Google AdMob 배너)</h2>
@@ -217,14 +236,15 @@
   </table>
   <ul>
     <li>결제는 <strong>구글 플레이 결제(Google Play Billing)</strong>를 통해 이루어지며, 카드·계좌 등 <strong>결제 수단 정보는 개발자에게 전달되지 않고 앱에도 저장되지 않습니다.</strong></li>
-    <li>앱은 결제가 정상적으로 완료되었는지 확인한 뒤, 구매한 혜택을 기기 안에 기록합니다.</li>
+    <li>앱은 결제가 정상적으로 완료되었는지 확인한 뒤, 구매한 혜택을 <strong>내 계정과 커플 방에 저장</strong>합니다. 그래서 재설치하거나 다른 기기에서 로그인해도, 같은 방의 연인에게도 광고 제거가 적용됩니다.</li>
     <li>환불·결제 취소는 구글 플레이 정책과 절차에 따릅니다. (<a href="https://support.google.com/googleplay/answer/2479637" target="_blank" rel="noopener">Google Play 환불 안내</a>)</li>
   </ul>
 
   <h2><span class="num">6.</span>이용자의 권리</h2>
   <ul>
-    <li>기기 안의 값은 앱 삭제 또는 데이터 초기화로 언제든 직접 삭제할 수 있습니다.</li>
-    <li><strong>방 데이터의 열람·정정·삭제</strong>를 원하시면 아래 문의처로 알려 주세요. 확인 후 처리해 드립니다.</li>
+    <li><strong>계정 삭제(회원탈퇴):</strong> 앱 안 <strong>연결 탭 → 내 계정 → 계정 삭제</strong>로 언제든 직접 할 수 있습니다(3항 참고).</li>
+    <li>기기 안의 값은 앱 삭제·데이터 초기화·로그아웃으로 언제든 직접 삭제할 수 있습니다.</li>
+    <li><strong>계정 정보·방 데이터의 열람·정정·삭제</strong>를 원하시면 아래 문의처로 알려 주셔도 됩니다. 확인 후 처리해 드립니다.</li>
     <li>광고 ID를 통한 맞춤 광고는 기기 설정에서 끌 수 있습니다(4항 참고).</li>
   </ul>
 
@@ -250,7 +270,7 @@
   <h2><span class="num">9.</span>안전성 확보 조치</h2>
   <ul>
     <li>앱과 서버 사이의 통신은 <strong>HTTPS(보안 연결)</strong>를 사용합니다.</li>
-    <li>서버에는 서비스 제공에 필요한 방 데이터만 두고, 비밀번호·결제 수단 정보는 저장하지 않습니다.</li>
+    <li>비밀번호는 <strong>원문을 저장하지 않고 단방향 암호화(해시)</strong>하여 확인에만 쓰며, 로그인 토큰도 해시만 저장합니다. 카드·결제 수단 정보는 저장하지 않습니다.</li>
     <li>방은 6자리 코드로 구분되며, 코드를 모르면 접근할 수 없습니다. 다만 코드를 아는 사람은 볼 수 있으므로 두 사람만 공유해 주세요.</li>
   </ul>
 
@@ -271,7 +291,7 @@
   <p class="note">개인정보 관련 문의는 위 이메일로 보내 주시면 확인 후 답변드리겠습니다.</p>
 
   <footer>
-    <p>본 방침은 2026년 12월 15일부터 적용됩니다. · 최종 개정일: 2026년 12월 15일</p>
+    <p>본 방침은 2026년 12월 18일부터 적용됩니다. · 최종 개정일: 2026년 12월 18일</p>
     <p>© 훈스글로벌 · 우리 둘</p>
   </footer>
 
