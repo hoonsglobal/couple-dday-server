@@ -1,0 +1,21 @@
+# Render Blueprint — 이 파일이 있으면 Render 가 설정을 알아서 읽습니다.
+# (Render 대시보드 → New → Blueprint → 이 저장소 선택 → Apply)
+services:
+  - type: web
+    name: couple-dday-server
+    runtime: python
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    buildCommand: pip install -r requirements.txt
+    # workers 1 · threads 4 : SQLite 파일 하나를 쓰므로 프로세스를 늘리지 않는 편이 안전합니다.
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.6"
+      # 무료 플랜은 디스크가 없어 재배포/재시작 때 방 데이터가 초기화될 수 있습니다.
+      # 영구 보관하려면 유료 플랜에서 Disk 를 /var/data 에 붙이고 아래 주석을 풀어 주세요.
+      # - key: DATA_DIR
+      #   value: /var/data
