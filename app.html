@@ -248,8 +248,7 @@ textarea.in{ height:auto; padding:11px 13px; resize:none; line-height:1.5; }
 .add-row{ margin-top:12px; }
 
 /* ── 우리 플랜 (주제) ──────────────────── */
-.plan-chips{
-  display:flex; gap:7px; overflow-x:auto; padding:2px 2px 6px; margin:0 0 12px;
+.plan-chips{  display:flex; gap:7px; overflow-x:auto; padding:2px 2px 6px; margin:0 0 12px;
   scrollbar-width:none; min-width:0;
 }
 .plan-chips::-webkit-scrollbar{ display:none; }
@@ -283,6 +282,87 @@ textarea.in{ height:auto; padding:11px 13px; resize:none; line-height:1.5; }
 .pl-row .pt{ flex:1; min-width:0; font-size:13px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .pl-row .pn{ flex:0 0 auto; font-size:11px; color:var(--ink3); }
 .pl-row .pc{ flex:0 0 auto; min-width:34px; text-align:right; font-family:var(--font-num); font-size:14px; color:var(--accent); }
+
+/* ── 추억 타임라인 (사진첩) ────────────── */
+.mem-hero{
+  background:
+    radial-gradient(120% 130% at 100% -20%, var(--theme-soft) 0%, rgba(255,255,255,0) 58%),
+    var(--card);
+  padding:18px 18px 16px;
+}
+.mem-hero-top{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:8px 0 6px; }
+.mem-hero-title{ font-family:var(--font-display); font-weight:400; font-size:22px; color:var(--ink); }
+.mem-count{
+  flex:0 0 auto; font-size:11.5px; font-weight:700; color:var(--theme-deep);
+  background:var(--theme-soft); border-radius:999px; padding:4px 10px;
+}
+.mem-hero-sub{ font-size:12.5px; color:var(--ink2); line-height:1.55; }
+.mem-year{
+  display:flex; align-items:center; gap:10px; margin:26px 4px 2px;
+  font-family:var(--font-display); font-size:23px; color:var(--ink); letter-spacing:0;
+}
+.mem-year::after{ content:""; flex:1; height:1px; background:var(--line); }
+.mem-month{ display:flex; align-items:center; gap:7px; margin:14px 6px 9px; font-size:13px; font-weight:700; color:var(--accent); }
+.mem-month::before{ content:""; width:7px; height:7px; border-radius:50%; background:var(--theme); box-shadow:0 0 0 3px var(--theme-soft); }
+.mem-month-n{ font-style:normal; font-weight:500; font-size:11px; color:var(--ink3); }
+.mem-card{
+  background:var(--card); border:1px solid var(--line); border-radius:22px;
+  box-shadow:var(--shadow); overflow:hidden; margin-bottom:14px;
+}
+.mem-photo-wrap{ position:relative; background:var(--theme-soft); }
+.mem-photo{ display:block; width:100%; aspect-ratio:4 / 3; object-fit:cover; background:var(--theme-soft); }
+.mem-date-badge{
+  position:absolute; right:11px; bottom:11px; max-width:calc(100% - 22px);
+  background:rgba(33,44,40,.68); color:#fff; border-radius:999px; padding:4px 10px;
+  font-family:var(--font-num); font-size:12px; letter-spacing:0; line-height:1.2;
+  -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
+}
+.mem-body{ padding:13px 15px 14px; }
+.mem-top{ display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:6px; }
+.mem-who{
+  display:inline-flex; align-items:center; gap:5px; max-width:100%;
+  font-size:11.5px; font-weight:700; color:var(--theme-deep);
+  background:var(--theme-soft); border-radius:999px; padding:3px 9px 3px 7px;
+}
+.mem-who-dot{ width:6px; height:6px; border-radius:50%; background:var(--theme); flex:0 0 auto; }
+.mem-who.mine{ box-shadow:inset 0 0 0 1px var(--theme); }
+.mem-title{ font-size:15.5px; font-weight:700; line-height:1.42; overflow-wrap:anywhere; }
+.mem-place{ display:flex; align-items:flex-start; gap:4px; font-size:12px; color:var(--ink2); margin-top:5px; overflow-wrap:anywhere; }
+.mem-place .pin{ flex:0 0 auto; font-size:11.5px; line-height:1.5; }
+.mem-acts{ display:flex; align-items:center; gap:7px; margin-top:11px; }
+.mem-like, .mem-cbtn{
+  display:inline-flex; align-items:center; gap:5px; border:1px solid var(--line);
+  background:var(--bg); color:var(--ink2); border-radius:999px; padding:6px 11px;
+  font-size:12px; font-weight:600; line-height:1.2;
+}
+.mem-like .h, .mem-cbtn .h{ font-size:13.5px; line-height:1; }
+.mem-like.on{ color:#D9607F; border-color:rgba(224,101,133,.42); background:rgba(238,147,168,.15); }
+.mem-cbtn.on{ border-color:var(--theme); background:var(--theme-soft); color:var(--theme-deep); }
+.mem-del{
+  margin-left:auto; flex:0 0 auto; border:0; background:transparent; color:var(--ink3);
+  font-size:15px; width:28px; height:28px; border-radius:9px; line-height:1;
+}
+.mem-del.armed{ background:#FDECEC; color:#D4585C; font-size:10.5px; width:auto; padding:0 8px; }
+.mem-comments{ margin-top:10px; border-top:1px dashed var(--line); padding-top:9px; }
+.mem-cm{ display:flex; align-items:flex-start; gap:6px; font-size:12.5px; line-height:1.5; padding:2px 0; }
+.mem-cm b{ flex:0 0 auto; font-weight:700; color:var(--ink); }
+.mem-cm span{ min-width:0; color:var(--ink2); overflow-wrap:anywhere; }
+.mem-cm-empty{ color:var(--ink3); font-size:11.5px; padding:2px 0; }
+.mem-cm-form{ display:flex; gap:6px; margin-top:8px; }
+.mem-cm-form .in{ flex:1; min-width:0; height:38px; border-radius:11px; font-size:14px; padding:0 11px; }
+.mem-cm-form .btn.mini{ flex:0 0 auto; height:38px; }
+.mem-form .field{ margin-top:11px; margin-bottom:0; }
+.mem-photo-pick{
+  width:100%; min-height:132px; display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:4px; border:1.5px dashed var(--line); border-radius:16px;
+  background:var(--bg); color:var(--ink2); font-size:13px; font-weight:700; padding:14px;
+}
+.mem-photo-pick .ic{ font-size:25px; line-height:1.15; }
+.mem-photo-hint{ font-size:11px; font-weight:500; color:var(--ink3); }
+.mem-photo-preview{ border-radius:16px; overflow:hidden; background:var(--theme-soft); }
+.mem-photo-preview img{ display:block; width:100%; max-height:300px; object-fit:cover; }
+.mem-photo-tools{ display:flex; justify-content:flex-end; gap:8px; margin-top:7px; }
+.mem-photo-file{ position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; pointer-events:none; }
 
 /* ── 연결 ─────────────────────────────── */
 .code-card{ text-align:center; }
@@ -346,16 +426,16 @@ textarea.in{ height:auto; padding:11px 13px; resize:none; line-height:1.5; }
 .tabbar{
   position:fixed; left:50%; transform:translateX(-50%); z-index:20;
   bottom:calc(10px + env(safe-area-inset-bottom)); width:calc(100% - 24px); max-width:536px;
-  display:grid; grid-template-columns:repeat(4,1fr); gap:4px; padding:6px;
+  display:grid; grid-template-columns:repeat(5,1fr); gap:2px; padding:5px;
   background:var(--card); border:1px solid var(--line); border-radius:24px;
   box-shadow:0 14px 34px rgba(38,60,52,.13);
 }
 .tab{
   border:0; background:transparent; color:var(--ink3); border-radius:18px;
   display:flex; flex-direction:column; align-items:center; gap:3px; padding:8px 0 6px;
-  font-size:10.5px; letter-spacing:0;
+  font-size:10px; letter-spacing:0; white-space:nowrap;
 }
-.tab svg{ width:21px; height:21px; }
+.tab svg{ width:20px; height:20px; }
 .tab.on{ color:var(--accent); background:var(--theme-soft); font-weight:700; }
 
 /* ── 토스트 ───────────────────────────── */
@@ -415,6 +495,13 @@ textarea.in{ height:auto; padding:11px 13px; resize:none; line-height:1.5; }
       <circle cx="8.6" cy="13.6" r=".9" fill="currentColor" stroke="none"/>
       <circle cx="12" cy="13.6" r=".9" fill="currentColor" stroke="none"/>
     </svg><span>일정</span>
+  </button>
+  <button class="tab" data-act="tab" data-tab="memories">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3.4" y="5.4" width="17.2" height="13.6" rx="3.4"/>
+      <circle cx="8.6" cy="10.1" r="1.4"/>
+      <path d="M4.4 17.3 8.7 13.2a1.6 1.6 0 0 1 2.2 0l2.1 2 1.7-1.6a1.6 1.6 0 0 1 2.2 0l2.9 2.8"/>
+    </svg><span>추억</span>
   </button>
   <button class="tab" data-act="tab" data-tab="prep">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
@@ -477,6 +564,10 @@ var THEMES = [
 ];
 var CAT_COLOR = { "데이트":"peach", "기념일":"rose", "결혼준비":"mint", "기타":"sky" };
 var PREP_COLORS = ["mint","peach","sky","rose"];
+/* 추억 사진 — 브라우저 Canvas 로 최대 1080px JPEG 로 줄여 올린다 */
+var MEM_MAX_SIDE = 1080;
+var MEM_JPEG_QUALITY = 0.82;
+var MEM_MAX_BYTES = 1500000;
 
 var CD = (window.CD = {});
 
@@ -678,7 +769,11 @@ var S = {
     code:"", slot:"B", slotCreate:"A" },
   claimTried:false, builtOnb:"",
   token:"", user:null, authChecking:false,
-  authStep:"login", authErr:"", authDraft:{ email:"", pw:"", nickname:"" }
+  authStep:"login", authErr:"", authDraft:{ email:"", pw:"", nickname:"" },
+  /* 추억 타임라인 */
+  memories:null, memCode:"", memLoading:false, memErr:"", memOpen:false,
+  memDraft:{ date:"", title:"", place:"", image:"" }, memPicking:false, memSaving:false,
+  commentFor:0, commentDraft:""
 };
 
 /* ══════════════════════════════════════
@@ -811,6 +906,11 @@ function applyRoom(room){
   S.room = room;
   S.gone = false;
   S.offline = false;
+  if (S.memCode !== room.code) {
+    /* 다른 방으로 바뀌면 추억 목록·작성 중인 글을 비운다 */
+    resetMemories();
+    S.memCode = room.code;
+  }
   store("couple_theme", room.theme);
   applyTheme(room.theme);
   if (!S.calY) setCalToToday();
@@ -857,6 +957,7 @@ function refreshRoom(){
       return;
     }
     applyRoom(r.data.room);
+    if (S.tab === "memories") loadMemories();
     if (S.room.me === null && !S.claimTried &&
         (S.room.slots.a === false || S.room.slots.b === false)) {
       S.claimTried = true;
@@ -936,6 +1037,7 @@ function renderView(){
   var kids;
   if (S.gone) kids = [goneCard()];
   else if (S.tab === "cal") kids = viewCal();
+  else if (S.tab === "memories") kids = viewMemories();
   else if (S.tab === "prep") kids = viewPlans();
   else if (S.tab === "link") kids = viewLink();
   else kids = viewHome();
@@ -1471,6 +1573,425 @@ function prepForm(plan){
   return c;
 }
 
+/* ── 추억 타임라인 (사진첩) ─────────────── */
+function resetMemories(){
+  S.memories = null; S.memCode = ""; S.memLoading = false; S.memErr = "";
+  S.memOpen = false; S.memPicking = false; S.memSaving = false;
+  S.memDraft = { date:"", title:"", place:"", image:"" };
+  S.commentFor = 0; S.commentDraft = "";
+}
+
+function mediaUrl(path){
+  /* 사진 주소 — 웹에서는 상대 경로, APK(브리지)에서는 COUPLE_API_BASE 를 붙인다 */
+  var p = String(path || "");
+  if (/^(https?:|data:|blob:)/i.test(p)) return p;
+  var base = "";
+  try { base = String(window.COUPLE_API_BASE || "").replace(/\/+$/, ""); } catch(e){}
+  if (base) return base + "/" + p.replace(/^\/+/, "");
+  return p;
+}
+
+function findMemory(id){
+  var list = S.memories || [];
+  for (var i = 0; i < list.length; i++) if (+list[i].id === +id) return list[i];
+  return null;
+}
+
+function dataUrlBytes(dataUrl){
+  var s = String(dataUrl || "");
+  var i = s.indexOf(",");
+  if (i < 0) return 0;
+  var b64 = s.slice(i + 1).replace(/\s+/g, "");
+  if (!b64) return 0;
+  var pad = b64.slice(-2) === "==" ? 2 : (b64.slice(-1) === "=" ? 1 : 0);
+  return Math.max(0, Math.floor(b64.length * 3 / 4) - pad);
+}
+
+function compressImageFile(file){
+  /* 큰 사진을 Canvas 로 최대 1080px · JPEG 로 줄인다. 결과: { dataUrl, width, height, bytes } */
+  return new Promise(function(resolve, reject){
+    if (!file) { reject(new Error("사진을 골라 주세요")); return; }
+    if (typeof document === "undefined" || typeof Image === "undefined") {
+      reject(new Error("이 기기에서는 사진을 줄일 수 없어요")); return;
+    }
+    var url = "";
+    try { url = (window.URL && URL.createObjectURL) ? URL.createObjectURL(file) : ""; } catch(e){}
+    var img = new Image();
+    var done = false;
+    function cleanup(){
+      try { if (url && window.URL && URL.revokeObjectURL) URL.revokeObjectURL(url); } catch(e){}
+    }
+    function fail(msg){
+      if (done) return;
+      done = true; cleanup(); reject(new Error(msg || "사진을 읽지 못했어요"));
+    }
+    img.onload = function(){
+      if (done) return;
+      try {
+        var w = img.naturalWidth || img.width || 0;
+        var h = img.naturalHeight || img.height || 0;
+        if (!w || !h) { fail("사진 크기를 알 수 없어요"); return; }
+        var scale = Math.min(1, MEM_MAX_SIDE / Math.max(w, h));
+        var cw = Math.max(1, Math.round(w * scale));
+        var ch = Math.max(1, Math.round(h * scale));
+        var cv = document.createElement("canvas");
+        cv.width = cw; cv.height = ch;
+        var ctx = cv.getContext("2d");
+        if (!ctx) { fail("사진을 줄이지 못했어요"); return; }
+        /* PNG 의 투명한 곳이 검게 되지 않게 흰 바탕을 깔고 그린다 */
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, cw, ch);
+        ctx.drawImage(img, 0, 0, cw, ch);
+        var q = MEM_JPEG_QUALITY;
+        var out = cv.toDataURL("image/jpeg", q);
+        var tries = 0;
+        while (dataUrlBytes(out) > MEM_MAX_BYTES && tries < 4) {
+          q = Math.max(0.45, q - 0.12);
+          out = cv.toDataURL("image/jpeg", q);
+          tries++;
+        }
+        if (dataUrlBytes(out) > MEM_MAX_BYTES) { fail("사진이 너무 커요. 다른 사진을 골라 주세요"); return; }
+        done = true;
+        cleanup();
+        resolve({ dataUrl: out, width: cw, height: ch, bytes: dataUrlBytes(out) });
+      } catch(e) { fail(); }
+    };
+    img.onerror = function(){ fail("이 사진은 열지 못했어요"); };
+    try { img.src = url || file; } catch(e){ fail(); }
+  });
+}
+
+function onMemoryFile(file){
+  if (!file) return Promise.resolve();
+  if (file.type && String(file.type).indexOf("image/") !== 0) {
+    S.memErr = "사진 파일만 올릴 수 있어요";
+    render();
+    return Promise.resolve();
+  }
+  S.memPicking = true; S.memErr = "";
+  render();
+  return compressImageFile(file).then(function(res){
+    S.memPicking = false;
+    S.memDraft.image = res.dataUrl;
+    S.memErr = "";
+    render();
+    return res;
+  }, function(e){
+    S.memPicking = false;
+    S.memErr = (e && e.message) || "사진을 읽지 못했어요";
+    render();
+  });
+}
+
+function loadMemories(){
+  if (!S.code) return Promise.resolve();
+  if (S.memLoading && typeof S.memLoading.then === "function") return S.memLoading;
+  S.memLoading = true;
+  var codeAsked = S.code;
+  S.memLoading = api("GET", "api/memories?code=" + encodeURIComponent(S.code)).then(function(r){
+    S.memLoading = false;
+    if (S.code !== codeAsked) return;   /* 그사이 다른 방으로 바뀐 응답은 버린다 */
+    if (r.status === 401) return;
+    if (r.ok) {
+      S.memories = r.data.memories || [];
+      S.memErr = "";
+    } else {
+      S.memErr = (r.data && r.data.error) || "추억을 불러오지 못했어요";
+    }
+    if (S.tab === "memories") render();
+  });
+  return S.memLoading;
+}
+
+function saveMemDraft(){
+  var d = byId("mem-date"), t = byId("mem-title"), pl = byId("mem-place");
+  if (d) S.memDraft.date = d.value;
+  if (t) S.memDraft.title = t.value;
+  if (pl) S.memDraft.place = pl.value;
+}
+
+function saveMemory(){
+  if (S.memSaving) return Promise.resolve();
+  saveMemDraft();
+  var d = S.memDraft;
+  var date = d.date || "";
+  var title = String(d.title || "").replace(/^\s+|\s+$/g, "");
+  var place = String(d.place || "").replace(/^\s+|\s+$/g, "");
+  if (!d.image) { S.memErr = "사진을 먼저 골라 주세요"; render(); toast("사진을 먼저 골라 주세요"); return Promise.resolve(); }
+  if (!parseYmd(date)) { S.memErr = "날짜를 다시 확인해 주세요"; render(); return Promise.resolve(); }
+  S.memSaving = true; S.memErr = "";
+  render();
+  return api("POST", "api/memories", { code:S.code, date:date, title:title, place:place, image:d.image }).then(function(r){
+    S.memSaving = false;
+    if (!r.ok) {
+      S.memErr = (r.data && r.data.error) || "추억을 올리지 못했어요";
+      render();
+      return r;
+    }
+    S.memOpen = false;
+    S.memDraft = { date:"", title:"", place:"", image:"" };
+    if (r.data.memory) {
+      if (S.memories) S.memories.unshift(r.data.memory);
+      else S.memories = [r.data.memory];
+    }
+    toast("추억을 올렸어요");
+    render();
+    loadMemories();   /* 날짜 순서로 다시 맞춘다 */
+    return r;
+  });
+}
+
+function toggleMemoryLike(id){
+  if (!findMemory(id)) return Promise.resolve();
+  return api("POST", "api/memories/" + encodeURIComponent(id) + "/like", {}).then(function(r){
+    if (!r.ok) { toast((r.data && r.data.error) || "하트를 누르지 못했어요"); return r; }
+    var m = findMemory(id);
+    if (m) {
+      m.liked = !!r.data.liked;
+      m.likeCount = +r.data.likeCount || 0;
+    }
+    render();
+    return r;
+  });
+}
+
+function deleteMemory(id){
+  return api("DELETE", "api/memories/" + encodeURIComponent(id)).then(function(r){
+    if (!r.ok) { toast((r.data && r.data.error) || "추억을 지우지 못했어요"); render(); return r; }
+    S.memories = (S.memories || []).filter(function(x){ return +x.id !== +id; });
+    S.del = null;
+    if (S.commentFor === +id) { S.commentFor = 0; S.commentDraft = ""; }
+    toast("추억을 삭제했어요");
+    render();
+    return r;
+  });
+}
+
+function addMemoryComment(id){
+  var inp = byId("mem-comment-text");
+  var text = String(inp ? inp.value : S.commentDraft).replace(/^\s+|\s+$/g, "");
+  if (!text) { toast("댓글을 넣어 주세요"); if (inp && inp.focus) inp.focus(); return Promise.resolve(); }
+  return api("POST", "api/memories/" + encodeURIComponent(id) + "/comments", { text:text }).then(function(r){
+    if (!r.ok) { toast((r.data && r.data.error) || "댓글을 남기지 못했어요"); return r; }
+    var m = findMemory(id);
+    if (m) {
+      m.comments = r.data.comments || [];
+      m.commentCount = +r.data.commentCount || m.comments.length;
+    }
+    S.commentDraft = "";
+    toast("댓글을 남겼어요");
+    render();
+    return r;
+  });
+}
+
+function memoriesHero(room){
+  var n = (S.memories && S.memories.length) || 0;
+  var c = card("mem-hero", []);
+  c.appendChild(el("p", "hero-kicker", "우리 둘의 추억 앨범"));
+  var top = el("div", "mem-hero-top");
+  top.appendChild(el("h1", "mem-hero-title", "📸 우리 추억"));
+  if (S.memories !== null) top.appendChild(el("span", "mem-count", n + "장"));
+  c.appendChild(top);
+  c.appendChild(el("p", "mem-hero-sub", "둘이 나눈 순간을 날짜순으로 차곡차곡. 사진에 짧은 글과 장소를 남기고 서로 하트와 댓글로 답해 보세요."));
+  return c;
+}
+
+function memMonthHead(y, mo){
+  var key = y + "-" + mo, n = 0;
+  (S.memories || []).forEach(function(m){ if (String(m.date || "").substr(0, 7) === key) n++; });
+  var h = el("div", "mem-month");
+  h.appendChild(el("span", null, (+mo) + "월"));
+  h.appendChild(el("i", "mem-month-n", n + "장"));
+  return h;
+}
+
+function memoryForm(room){
+  var d = S.memDraft;
+  if (!d.date) d.date = ymd(todayDate());
+  var c = card("editor mem-form", []);
+  c.appendChild(el("p", "editor-title", "우리 추억 사진 올리기"));
+
+  if (d.image) {
+    var prev = el("div", "mem-photo-preview");
+    var pim = el("img");
+    pim.src = d.image;
+    pim.alt = "고른 사진";
+    prev.appendChild(pim);
+    c.appendChild(prev);
+    var tools = el("div", "mem-photo-tools");
+    tools.appendChild(btn("다른 사진", "ghost mini", { act:"mem-pick" }));
+    tools.appendChild(btn("사진 빼기", "ghost mini", { act:"mem-clear-image" }));
+    c.appendChild(tools);
+  } else {
+    var pick = el("button", "mem-photo-pick");
+    setData(pick, { act:"mem-pick" });
+    pick.appendChild(el("span", "ic", S.memPicking ? "🖼️" : "📷"));
+    pick.appendChild(el("span", null, S.memPicking ? "사진을 줄이는 중…" : "사진 고르기"));
+    pick.appendChild(el("span", "mem-photo-hint", "최대 1080px · JPEG로 자동 압축돼요"));
+    c.appendChild(pick);
+  }
+  var fi = el("input", "mem-photo-file");
+  fi.type = "file";
+  fi.id = "mem-file";
+  fi.accept = "image/*";
+  c.appendChild(fi);
+
+  c.appendChild(field("언제의 추억인가요?", input("mem-date", "date", d.date || ymd(todayDate()))));
+  var ti = input("mem-title", "text", d.title, "예) 우리 첫 벚꽃 데이트");
+  ti.maxLength = 60;
+  c.appendChild(field("제목 · 한 줄 기록 (60자까지)", ti));
+  var pi = input("mem-place", "text", d.place, "예) 석촌호수");
+  pi.maxLength = 40;
+  c.appendChild(field("장소 (선택)", pi));
+  if (S.memErr) c.appendChild(el("p", "err", S.memErr));
+
+  var row = el("div", "row-end");
+  row.appendChild(btn("취소", "ghost mini", { act:"mem-cancel" }));
+  var sb = btn(S.memSaving ? "올리는 중…" : "올리기", "primary mini", { act:"mem-save" });
+  if (S.memSaving) sb.disabled = true;
+  row.appendChild(sb);
+  c.appendChild(row);
+  return c;
+}
+
+function memoryCard(m, room){
+  var art = el("article", "mem-card");
+  art.setAttribute("data-mem", String(m.id));
+
+  var wrap = el("div", "mem-photo-wrap");
+  var img = el("img", "mem-photo");
+  img.src = mediaUrl(m.imageUrl || ("api/memories/" + m.id + "/image"));
+  img.alt = m.title || (CD.dotDate(m.date) + " 추억 사진");
+  img.loading = "lazy";
+  img.decoding = "async";
+  wrap.appendChild(img);
+  var badge = CD.dotDate(m.date);
+  if (CD.weekday(m.date)) badge += " · " + CD.weekday(m.date);
+  wrap.appendChild(el("span", "mem-date-badge", badge));
+  art.appendChild(wrap);
+
+  var body = el("div", "mem-body");
+  var top = el("div", "mem-top");
+  var mine = !!(room && room.me && m.author === room.me);
+  var who = el("span", "mem-who" + (mine ? " mine" : ""));
+  who.appendChild(el("i", "mem-who-dot"));
+  var whoName = m.authorName || (m.author === "A" ? "A" : (m.author === "B" ? "B" : "우리 둘"));
+  who.appendChild(el("span", null, whoName + (mine ? " · 나" : "")));
+  top.appendChild(who);
+  body.appendChild(top);
+
+  if (m.title) body.appendChild(el("h3", "mem-title", m.title));
+  if (m.place) {
+    var pl = el("p", "mem-place");
+    pl.appendChild(el("span", "pin", "📍"));
+    pl.appendChild(el("span", null, m.place));
+    body.appendChild(pl);
+  }
+
+  var acts = el("div", "mem-acts");
+  var like = el("button", "mem-like" + (m.liked ? " on" : ""));
+  setData(like, { act:"mem-like", id:m.id });
+  like.setAttribute("aria-label", m.liked ? "하트 취소" : "하트 누르기");
+  like.appendChild(el("span", "h", m.liked ? "♥" : "♡"));
+  like.appendChild(el("span", null, m.likeCount ? String(m.likeCount) : "하트"));
+  acts.appendChild(like);
+
+  var cb = el("button", "mem-cbtn" + (S.commentFor === +m.id ? " on" : ""));
+  setData(cb, { act:"mem-comments-open", id:m.id });
+  cb.appendChild(el("span", "h", "💬"));
+  cb.appendChild(el("span", null, m.commentCount ? "댓글 " + m.commentCount : "댓글"));
+  acts.appendChild(cb);
+
+  if (room && room.me) {
+    var armed = S.del && S.del.kind === "memory" && +S.del.id === +m.id;
+    var del = el("button", "mem-del" + (armed ? " armed" : ""), armed ? "삭제?" : "×");
+    setData(del, { act:"mem-del", id:m.id });
+    del.setAttribute("aria-label", armed ? "추억 삭제 확인" : "추억 삭제");
+    acts.appendChild(del);
+  }
+  body.appendChild(acts);
+
+  var cs = m.comments || [];
+  if (cs.length || S.commentFor === +m.id) {
+    var cbox = el("div", "mem-comments");
+    cs.forEach(function(c){
+      var row = el("p", "mem-cm");
+      var cname = c.authorName || (c.author === "A" ? "A" : (c.author === "B" ? "B" : "우리 둘"));
+      row.appendChild(el("b", null, cname));
+      row.appendChild(el("span", null, c.text));
+      cbox.appendChild(row);
+    });
+    if (S.commentFor === +m.id) {
+      if (room && room.me) {
+        var form = el("div", "mem-cm-form");
+        var ci = input("mem-comment-text", "text", S.commentDraft, "댓글을 남겨 보세요 (200자까지)");
+        ci.maxLength = 200;
+        form.appendChild(ci);
+        form.appendChild(btn("등록", "primary mini", { act:"mem-comment-save", id:m.id }));
+        cbox.appendChild(form);
+      } else {
+        cbox.appendChild(el("p", "mem-cm-empty", "이 기기에서는 댓글을 달 수 없어요."));
+      }
+    } else if (!cs.length) {
+      cbox.appendChild(el("p", "mem-cm-empty", "아직 댓글이 없어요."));
+    }
+    body.appendChild(cbox);
+  }
+
+  art.appendChild(body);
+  return art;
+}
+
+function viewMemories(){
+  var room = S.room, out = [];
+  out.push(memoriesHero(room));
+
+  if (room.me && S.memOpen) out.push(memoryForm(room));
+  else if (room.me) {
+    var addRow = el("div", "add-row");
+    addRow.style.marginTop = "0";
+    addRow.appendChild(btn("📷 추억 사진 올리기", "primary wide", { act:"mem-open" }));
+    out.push(addRow);
+  }
+
+  if (S.memories === null) {
+    if (S.memErr) {
+      out.push(el("p", "err", S.memErr));
+      var rr = el("div", "add-row");
+      rr.appendChild(btn("다시 불러오기", "wide", { act:"mem-reload" }));
+      out.push(rr);
+    } else {
+      out.push(emptyCard("추억을 불러오는 중이에요…"));
+    }
+    return out;
+  }
+  if (S.memErr) out.push(el("p", "err", S.memErr));
+  if (!S.memories.length) {
+    out.push(emptyCard(room.me
+      ? "아직 올린 추억이 없어요. 첫 사진으로 우리 타임라인을 시작해 보세요."
+      : "아직 올린 추억이 없어요."));
+    return out;
+  }
+
+  var lastYear = "", lastMonth = "";
+  S.memories.forEach(function(m){
+    var y = String(m.date || "").substr(0, 4);
+    var mo = String(m.date || "").substr(5, 2);
+    if (y && y !== lastYear) {
+      lastYear = y; lastMonth = "";
+      out.push(el("div", "mem-year", y + "년"));
+    }
+    var ym = y + "-" + mo;
+    if (mo && ym !== lastMonth) {
+      lastMonth = ym;
+      out.push(memMonthHead(y, mo));
+    }
+    out.push(memoryCard(m, room));
+  });
+  return out;
+}
+
 /* ── 연결 ─────────────────────────────── */
 function viewLink(){
   var room = S.room, out = [];
@@ -1556,7 +2077,7 @@ function viewLink(){
   delWrap.style.marginTop = "10px";
   delWrap.appendChild(delBtn);
   acctCard.appendChild(delWrap);
-  acctCard.appendChild(el("p", "muted", "계정을 지우면 내 글·한마디·프리미엄이 함께 사라져요. 연인 계정이 같은 방을 쓰고 있으면 방은 그대로 남아요.")).style.textAlign = "center";
+  acctCard.appendChild(el("p", "muted", "계정을 지우면 내 한마디·프리미엄이 함께 사라져요. 연인 계정이 같은 방을 쓰고 있으면 방과 추억 사진·댓글은 그대로 남고, 내가 누른 하트만 지워져요.")).style.textAlign = "center";
   out.push(acctCard);
 
   var logout = el("button", "leave", "로그아웃");
@@ -1665,6 +2186,7 @@ function finishAuth(token, user){
   S.claimTried = false;
   S.dirty = false;
   S.tab = "home";
+  resetMemories();
   if (S.user && S.user.roomCode) {
     S.code = S.user.roomCode;
     store("couple_code", S.code);
@@ -1707,6 +2229,7 @@ function clearLocalAccount(){
   S.code = ""; S.room = null; S.gone = false; S.offline = false;
   S.tab = "home"; S.claimTried = false; S.editing = null; S.del = null; S.dirty = false;
   S.authStep = "login"; S.authDraft = { email:"", pw:"", nickname:"" };
+  resetMemories();
 }
 
 function doLogout(){
@@ -1824,7 +2347,7 @@ function renderOnboarding(){
    동작
    ══════════════════════════════════════ */
 function setTab(tab){
-  if (["home","cal","prep","link"].indexOf(tab) < 0) return;
+  if (["home","cal","memories","prep","link"].indexOf(tab) < 0) return;
   if (tab !== S.tab && typeof window.scrollTo === "function") window.scrollTo(0, 0);
   S.tab = tab;
   S.dirty = false;
@@ -1832,6 +2355,7 @@ function setTab(tab){
   S.del = null;
   if (tab === "cal" && !S.calY) setCalToToday();
   render();
+  if (tab === "memories") loadMemories();
 }
 
 function num(v, fallback){
@@ -1842,7 +2366,7 @@ function num(v, fallback){
 function act(name, d){
   d = d || {};
   var room = S.room;
-  if (S.del && name !== "ev-del" && name !== "prep-del" && name !== "plan-del" && name !== "account-del") S.del = null;
+  if (S.del && name !== "ev-del" && name !== "prep-del" && name !== "plan-del" && name !== "account-del" && name !== "mem-del") S.del = null;
 
   switch (name) {
     case "tab": setTab(d.tab); return;
@@ -2036,6 +2560,44 @@ function act(name, d){
       }).then(function(r){ if (r.ok) { S.prepDraft = { title:"", cost:"" }; toast("항목을 넣었어요"); } });
     }
 
+    /* 추억 타임라인 (사진첩) */
+    case "mem-reload": return loadMemories();
+    case "mem-open":
+      if (!room || !room.me) { toast("사진을 올리려면 내 자리가 필요해요"); return; }
+      S.memOpen = true; S.memErr = ""; S.memPicking = false;
+      S.memDraft = { date:ymd(todayDate()), title:"", place:"", image:"" };
+      S.commentFor = 0; S.commentDraft = "";
+      render(); return;
+    case "mem-cancel":
+      S.memOpen = false; S.memErr = ""; S.memPicking = false;
+      S.memDraft = { date:"", title:"", place:"", image:"" };
+      render(); return;
+    case "mem-pick": {
+      var fi = byId("mem-file");
+      if (fi && fi.click) fi.click();
+      return;
+    }
+    case "mem-clear-image":
+      S.memDraft.image = ""; S.memErr = ""; render(); return;
+    case "mem-save": return saveMemory();
+    case "mem-like": return toggleMemoryLike(num(d.id));
+    case "mem-comments-open":
+      S.commentFor = (S.commentFor === num(d.id)) ? 0 : num(d.id);
+      S.commentDraft = "";
+      render();
+      var cmIn = byId("mem-comment-text");
+      if (cmIn && cmIn.focus) cmIn.focus();
+      return;
+    case "mem-comment-save": return addMemoryComment(num(d.id));
+    case "mem-del": {
+      if (!room) return;
+      var memId = num(d.id);
+      if (!(S.del && S.del.kind === "memory" && +S.del.id === memId)) {
+        S.del = { kind:"memory", id:memId }; render(); return;
+      }
+      return deleteMemory(memId);
+    }
+
     /* 연결 */
     case "copy-code": return copyCode();
     case "theme": return setTheme(d.theme);
@@ -2066,6 +2628,7 @@ function act(name, d){
       drop("couple_code"); drop("couple_slot");
       S.code = ""; S.room = null; S.gone = false; S.obStep = "choose"; S.obErr = "";
       S.tab = "home"; S.claimTried = false;
+      resetMemories();
       render(); return;
   }
 }
@@ -2120,6 +2683,7 @@ function createRoom(){
     if (r.data.user) S.user = r.data.user;
     S.room = r.data.room;
     S.claimTried = true;
+    resetMemories(); S.memCode = r.data.room.code || S.code;
     store("couple_theme", r.data.room.theme);
     applyTheme(r.data.room.theme);
     S.tab = "link";
@@ -2158,6 +2722,7 @@ function joinRoom(){
     if (r.data.user) S.user = r.data.user;
     S.room = r.data.room;
     S.claimTried = true;
+    resetMemories(); S.memCode = r.data.room.code || code;
     store("couple_theme", r.data.room.theme);
     applyTheme(r.data.room.theme);
     S.tab = "home";
@@ -2239,7 +2804,14 @@ document.addEventListener("input", function(e){
   else if (id === "ev-title" || id === "ev-time") saveEvDraft();
   else if (id === "prep-title" || id === "prep-cost") savePrepDraft();
   else if (id === "plan-title") savePlanDraft();
+  else if (id === "mem-date" || id === "mem-title" || id === "mem-place") saveMemDraft();
+  else if (id === "mem-comment-text") S.commentDraft = t.value;
   S.dirty = true;
+});
+
+document.addEventListener("change", function(e){
+  var t = e.target;
+  if (t && t.id === "mem-file" && t.files && t.files[0]) onMemoryFile(t.files[0]);
 });
 
 function boot(){
@@ -2320,6 +2892,15 @@ CD.catsFor = CD.catsFor;
 CD.PREP_CATS = PREP_CATS;
 CD.PLAN_EMOJIS = PLAN_EMOJIS;
 CD.EVENT_CATS = EVENT_CATS;
+CD.loadMemories = loadMemories;
+CD.compressImageFile = compressImageFile;
+CD.onMemoryFile = onMemoryFile;
+CD.mediaUrl = mediaUrl;
+CD.dataUrlBytes = dataUrlBytes;
+CD.saveMemory = saveMemory;
+CD.toggleMemoryLike = toggleMemoryLike;
+CD.addMemoryComment = addMemoryComment;
+CD.deleteMemory = deleteMemory;
 
 if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
 else boot();

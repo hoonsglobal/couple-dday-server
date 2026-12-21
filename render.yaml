@@ -9,13 +9,22 @@ services:
     branch: main
     autoDeploy: true
     buildCommand: pip install -r requirements.txt
-    # workers 1 · threads 4 : SQLite 파일 하나를 쓰므로 프로세스를 늘리지 않는 편이 안전합니다.
+    # workers 1 · threads 4 : SQLite 파일 자체가 작은 로컬 모드에서도 안전한 값입니다.
     startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60
     healthCheckPath: /healthz
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.6"
-      # 무료 플랜은 디스크가 없어 재배포/재시작 때 방 데이터가 초기화될 수 있습니다.
-      # 영구 보관하려면 유료 플랜에서 Disk 를 /var/data 에 붙이고 아래 주석을 풀어 주세요.
+      # ── Supabase 무료 플랜 보관 (2026-12-21) ─────────────────────────
+      # 아래 두 값은 Render 대시보드 → Environment 에서 직접 넣습니다(비밀값이라 이 파일에 적지 않습니다).
+      #   SUPABASE_URL              : Supabase → Project Settings → API → Project URL
+      #   SUPABASE_SERVICE_ROLE_KEY : Supabase → Project Settings → API → service_role secret (서버에만!)
+      # 둘 다 없으면 예전처럼 DATA_DIR 아래 SQLite 파일에 저장합니다(재시작 시 초기화될 수 있음).
+      # - key: SUPABASE_URL
+      #   value: https://<프로젝트>.supabase.co
+      # - key: SUPABASE_SERVICE_ROLE_KEY
+      #   sync: false   # 대시보드에서 직접 입력
+      # 무료 플랜은 영구 디스크가 없어 서버 파일이 초기화됩니다 —
+      # 영구 보관은 Supabase 환경변수(위) 또는 유료 플랜 Disk(/var/data + DATA_DIR)로 합니다.
       # - key: DATA_DIR
       #   value: /var/data
