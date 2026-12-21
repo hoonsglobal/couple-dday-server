@@ -189,6 +189,7 @@ Render 무료 플랜은 영구 디스크가 없어 재배포·재시작 때 파�
 | 앱에서 "연결이 잠깐 끊겼어요" | ①서버 주소 오타 ②`https` 인지 ③주소 끝 `/` ④서버가 잠들었는지(`/` 열어 보기) |
 | `/app` 이 404 | 주소 끝에 `/` 를 붙였는지 |
 | 방이 안 보임 | 두 기기가 **같은 6자리 코드**인지. 서버 주소를 바꿨다면 APK를 다시 빌드해야 합니다 |
+| `/healthz` 가 `503` (`supabase_unreachable`) · 로그에 `permission denied for table rooms` | Supabase SQL Editor 에서 `supabase_schema.sql` 맨 아래 `service_role` 권한(`grant all privileges on all tables/sequences in schema public to service_role`)을 한 번 실행. 2026-12-21 에 만든 프로젝트에서 표 권한이 자동으로 안 붙어 실제로 필요했던 단계입니다 |
 
 ## 참고
 

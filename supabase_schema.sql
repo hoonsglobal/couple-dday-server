@@ -145,6 +145,15 @@ create table if not exists public.memory_comments (
 );
 create index if not exists idx_memory_comments_mem on public.memory_comments (memory_id, id);
 
+-- ── service_role 권한 (서버가 쓰는 키) ────────────────────────────────
+-- Supabase 새 프로젝트는 public 표에 service_role 권한을 자동으로 주지 않을 수 있어
+-- (권한 없으면 서버가 403 permission denied for table rooms 를 받음) 여기서 명시합니다.
+grant usage on schema public to service_role;
+grant all privileges on all tables in schema public to service_role;
+grant all privileges on all sequences in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+
 -- ── RLS — 켜 두고 정책은 만들지 않는다(service_role 서버만 접근) ────
 alter table public.rooms            enable row level security;
 alter table public.users            enable row level security;
