@@ -769,7 +769,7 @@ var S = {
     code:"", slot:"B", slotCreate:"A" },
   claimTried:false, builtOnb:"",
   token:"", user:null, authChecking:false,
-  authStep:"login", authErr:"", authDraft:{ email:"", pw:"", nickname:"" },
+  authStep:"login", authErr:"", authTrouble:"", authDraft:{ email:"", pw:"", nickname:"" },
   /* 추억 타임라인 */
   memories:null, memCode:"", memLoading:false, memErr:"", memOpen:false,
   memDraft:{ date:"", title:"", place:"", image:"" }, memPicking:false, memSaving:false,
@@ -779,9 +779,54 @@ var S = {
 /* ══════════════════════════════════════
    저장소 · 테마 · 통신
    ══════════════════════════════════════ */
-function store(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+/* ── 저장소 ──
+   기본은 localStorage. Capacitor Preferences 플러그인이 있으면 안전하게 미러링해
+   앱 전용 저장소에도 남기고, 없으면 지금처럼 localStorage 만 쓴다(패키지 추가 없이도 안 깨짐). */
+var PREF_MIRROR = ["couple_token","couple_code","couple_slot","couple_last","couple_last_email",
+                   "couple_theme","cd_ad_removed","cd_ad_removed_who"];
+function prefsPlugin(){
+  try {
+    var C = window.Capacitor;
+    var P = C && C.Plugins && C.Plugins.Preferences;
+    if (P && typeof P.get === "function" && typeof P.set === "function" && typeof P.remove === "function") return P;
+  } catch(e){}
+  return null;
+}
+function prefSet(k, v){
+  var P = prefsPlugin();
+  if (!P || typeof Promise === "undefined") return;
+  try { Promise.resolve(P.set({ key:k, value:String(v) })).catch(function(){}); } catch(e){}
+}
+function prefRemove(k){
+  var P = prefsPlugin();
+  if (!P || typeof Promise === "undefined") return;
+  try { Promise.resolve(P.remove({ key:k })).catch(function(){}); } catch(e){}
+}
+function store(k, v){
+  try { localStorage.setItem(k, v); } catch(e){}
+  if (PREF_MIRROR.indexOf(k) >= 0) prefSet(k, v);
+}
 function read(k){ try { return localStorage.getItem(k) || ""; } catch(e){ return ""; } }
-function drop(k){ try { localStorage.removeItem(k); } catch(e){} }
+function drop(k){
+  try { localStorage.removeItem(k); } catch(e){}
+  if (PREF_MIRROR.indexOf(k) >= 0) prefRemove(k);
+}
+function restorePrefs(){
+  /* 앱 저장소(Preferences)에만 남은 값을 localStorage 로 복원한다. 실패해도 조용히 넘어간다. */
+  var P = prefsPlugin();
+  if (!P || typeof Promise === "undefined") return Promise.resolve();
+  var jobs = PREF_MIRROR.map(function(k){
+    try {
+      return Promise.resolve(P.get({ key:k })).then(function(r){
+        var pv = (r && typeof r.value === "string") ? r.value : "";
+        var lv = read(k);
+        if (!lv && pv) { try { localStorage.setItem(k, pv); } catch(e){} }
+        else if (lv && pv !== lv) prefSet(k, lv);
+      }).catch(function(){});
+    } catch(e){ return Promise.resolve(); }
+  });
+  return Promise.all(jobs).catch(function(){});
+}
 
 function applyTheme(t){
   if (["mint","peach","sky"].indexOf(t) < 0) t = "mint";
@@ -945,14 +990,19 @@ function refreshRoom(){
       drop("couple_token");
       S.token = ""; S.user = null; S.code = ""; S.room = null;
       S.authStep = "login"; S.authErr = "다시 로그인해 주세요";
+      S.authDraft = { email: read("couple_last_email") || "", pw: "", nickname: "" };
       render(); return;
     }
     if (r.status === 404) {
       S.room = null; S.gone = true; S.offline = false; render(); return;
     }
     if (!r.ok) {
-      S.offline = (r.status === 0);
-      S.syncText = S.offline ? "오프라인" : "다시 시도";
+      /* 5xx·네트워크 오류(0)에는 토큰을 지우지 않고 다시 시도만 안내한다 */
+      var wasOffline = S.offline;
+      S.offline = (r.status === 0 || r.status >= 500);
+      S.syncText = (r.status === 0) ? "오프라인 · 다시 시도"
+                 : (r.status >= 500 ? "서버 지연 · 다시 시도" : "다시 시도");
+      if (!wasOffline && S.offline) toast("연결이 잠깐 끊겼어요. 다시 시도해 주세요");
       render();
       return;
     }
@@ -2105,7 +2155,24 @@ function renderAuth(){
     return;
   }
 
+  if (S.token && !S.user && S.authTrouble) {
+    /* 서버가 잠깐 안 될 때(5xx·네트워크) — 토큰은 그대로 두고 부드럽게 다시 시도 */
+    var tc = card("center-card", []);
+    tc.appendChild(el("p", "card-title", "잠시 연결이 원활하지 않아요"));
+    tc.appendChild(el("p", "muted", S.authTrouble));
+    var rr = el("div", "row-end");
+    rr.appendChild(btn("다시 시도", "primary wide", { act: "auth-retry" }));
+    tc.appendChild(rr);
+    var rl = el("button", "link-btn auth-switch", "다른 계정으로 로그인할게요");
+    setData(rl, { act: "auth-reset" });
+    tc.appendChild(rl);
+    kids.push(tc);
+    mount(body, kids);
+    return;
+  }
+
   var signup = S.authStep === "signup";
+  if (!signup && !S.authDraft.email) S.authDraft.email = read("couple_last_email") || "";
   var c = card("", []);
   c.appendChild(el("p", "card-title", signup ? "회원가입" : "로그인"));
   if (signup) {
@@ -2114,10 +2181,14 @@ function renderAuth(){
     c.appendChild(field("닉네임 (선택)", ni));
   }
   var ei = input("auth-email", "email", S.authDraft.email, "example@email.com");
+  ei.setAttribute("autocomplete", "email");
+  ei.setAttribute("name", "email");
   ei.autocomplete = "email";
   ei.inputMode = "email";
   c.appendChild(field("이메일", ei));
   var pi = input("auth-pw", "password", S.authDraft.pw, signup ? "8자 이상 · 영문+숫자" : "");
+  pi.setAttribute("autocomplete", signup ? "new-password" : "current-password");
+  pi.setAttribute("name", "password");
   pi.autocomplete = signup ? "new-password" : "current-password";
   c.appendChild(field("비밀번호", pi));
 
@@ -2177,10 +2248,13 @@ function authSignup(){
 }
 
 function finishAuth(token, user){
+  var em = String((user && user.email) || S.authDraft.email || "").trim();
+  if (em) store("couple_last_email", em);
   S.token = token;
   store("couple_token", token);
   S.authDraft = { email:"", pw:"", nickname:"" };
   S.authErr = "";
+  S.authTrouble = "";
   S.authChecking = false;
   S.user = user || null;
   S.claimTried = false;
@@ -2228,7 +2302,10 @@ function clearLocalAccount(){
   S.token = ""; S.user = null; S.authChecking = false;
   S.code = ""; S.room = null; S.gone = false; S.offline = false;
   S.tab = "home"; S.claimTried = false; S.editing = null; S.del = null; S.dirty = false;
-  S.authStep = "login"; S.authDraft = { email:"", pw:"", nickname:"" };
+  S.authChecking = false; S.authTrouble = "";
+  S.authStep = "login";
+  /* 로그아웃·401 뒤에도 마지막 이메일은 채워 둔다 */
+  S.authDraft = { email: read("couple_last_email") || "", pw: "", nickname: "" };
   resetMemories();
 }
 
@@ -2374,9 +2451,17 @@ function act(name, d){
 
     /* 계정 */
     case "auth-go-signup": S.authStep = "signup"; S.authErr = ""; render(); return;
-    case "auth-go-login": S.authStep = "login"; S.authErr = ""; render(); return;
+    case "auth-go-login": S.authStep = "login"; S.authErr = ""; if (!S.authDraft.email) S.authDraft.email = read("couple_last_email") || ""; render(); return;
     case "auth-login": return authLogin();
     case "auth-signup": return authSignup();
+    case "auth-retry": return checkSession();
+    case "auth-reset":
+      drop("couple_token"); drop("couple_code"); drop("couple_slot");
+      S.token = ""; S.user = null; S.code = ""; S.room = null;
+      S.authChecking = false; S.authTrouble = ""; S.authErr = "";
+      S.authStep = "login";
+      S.authDraft = { email: read("couple_last_email") || "", pw: "", nickname: "" };
+      render(); return;
     case "logout": return doLogout();
     case "account-del":
       if (!(S.del && S.del.kind === "account")) { S.del = { kind:"account" }; render(); return; }
@@ -2814,44 +2899,73 @@ document.addEventListener("change", function(e){
   if (t && t.id === "mem-file" && t.files && t.files[0]) onMemoryFile(t.files[0]);
 });
 
-function boot(){
-  applyTheme(read("couple_theme") || "mint");
-  S.token = (read("couple_token") || "").trim();
-  S.code = (read("couple_code") || "").trim();
-  if (S.token) { S.authChecking = true; S.user = null; }
-  else { S.code = ""; }
+function checkSession(){
+  /* 시작할 때(또는 다시 시도) 토큰으로 내 계정을 확인한다.
+     401일 때만 토큰을 지우고, 5xx·네트워크 오류에는 토큰을 그대로 둔 채 재시도 안내를 띄운다. */
+  if (!S.token) return Promise.resolve();
+  S.authChecking = true;
+  S.authTrouble = "";
+  S.authErr = "";
   render();
-  if (S.token) {
-    api("GET", "api/auth/me").then(function(r){
-      S.authChecking = false;
-      if (r.ok && r.data.user) {
-        var u = r.data.user;
-        S.user = u;
-        S.dirty = false;
-        if (u.roomCode) {
-          S.code = u.roomCode;
-          store("couple_code", S.code);
-          if (!S.calY) setCalToToday();
-          render();
-          refreshRoom();
-        } else {
-          S.code = ""; S.room = null; S.obStep = "choose";
-          render();
-        }
-        syncPremium();
-        if (!u.premium && read("cd_ad_removed") === "1" &&
-            (!read("cd_ad_removed_who") || read("cd_ad_removed_who") === u.email)) {
-          claimPremium("restore");
-        }
+  return api("GET", "api/auth/me").then(function(r){
+    S.authChecking = false;
+    if (r.ok && r.data.user) {
+      var u = r.data.user;
+      S.user = u;
+      S.dirty = false;
+      S.authTrouble = "";
+      if (u.email) store("couple_last_email", u.email);
+      if (u.roomCode) {
+        S.code = u.roomCode;
+        store("couple_code", S.code);
+        if (!S.calY) setCalToToday();
+        render();
+        refreshRoom();
       } else {
-        drop("couple_token");
-        S.token = ""; S.user = null; S.code = ""; S.room = null;
-        if (r.status === 401) S.authErr = "다시 로그인해 주세요";
+        S.code = ""; S.room = null; S.obStep = "choose";
         render();
       }
-    });
-  }
-  startPolling();
+      syncPremium();
+      if (!u.premium && read("cd_ad_removed") === "1" &&
+          (!read("cd_ad_removed_who") || read("cd_ad_removed_who") === u.email)) {
+        claimPremium("restore");
+      }
+    } else if (r.status === 401) {
+      /* 토큰이 만료됐거나 계정이 지워졌을 때만 지운다 */
+      drop("couple_token");
+      S.token = ""; S.user = null; S.code = ""; S.room = null;
+      S.authStep = "login"; S.authErr = "다시 로그인해 주세요";
+      S.authDraft = { email: read("couple_last_email") || "", pw: "", nickname: "" };
+      render();
+    } else {
+      /* 5xx·네트워크 오류(status 0) — couple_token 은 절대 지우지 않는다 */
+      S.authTrouble = (r.status === 0)
+        ? "인터넷 연결이 잠깐 끊겼어요. 로그인 정보는 그대로 두었으니 연결이 돌아오면 다시 시도해 주세요."
+        : "서버가 잠깐 바빠요. 로그인 정보는 그대로 두었으니 잠시 뒤 다시 시도해 주세요.";
+      S.syncText = (r.status === 0) ? "오프라인" : "다시 시도";
+      render();
+    }
+  });
+}
+
+function boot(){
+  var start = function(){
+    applyTheme(read("couple_theme") || "mint");
+    S.token = (read("couple_token") || "").trim();
+    S.code = (read("couple_code") || "").trim();
+    if (!S.authDraft.email) S.authDraft.email = read("couple_last_email") || "";
+    if (S.token) {
+      S.user = null;
+      checkSession();
+    } else {
+      S.code = "";
+      render();
+    }
+    startPolling();
+  };
+  /* Preferences 플러그인이 있을 때만 복원을 기다렸다가 시작한다(없으면 바로 시작). */
+  if (!prefsPlugin()) { start(); return; }
+  try { restorePrefs().then(start, start); } catch(e){ start(); }
 }
 
 var pollId = null;
@@ -2874,6 +2988,7 @@ CD.act = act;
 CD.render = render;
 CD.renderOnboarding = renderOnboarding;
 CD.boot = boot;
+CD.checkSession = checkSession;
 CD.refreshRoom = refreshRoom;
 CD.createRoom = createRoom;
 CD.joinRoom = joinRoom;

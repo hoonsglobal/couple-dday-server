@@ -56,6 +56,7 @@ import binascii
 import contextlib
 import hashlib
 import json
+import logging
 import os
 import re
 import secrets
@@ -70,6 +71,7 @@ from flask import Flask, jsonify, request, send_from_directory
 from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
+log = logging.getLogger("couple-dday")
 
 # 사진(압축 JPEG dataURL)이 본문에 실리므로 본문 상한을 넉넉하되 정해 둔다.
 MEMORY_MAX_BODY = 6 * 1024 * 1024
@@ -111,8 +113,12 @@ APP_VERSION = 3
 
 # ── 계정 ──────────────────────────────────────────────────────────────
 # 토큰은 180일 동안 유효하다. 앱은 토큰을 기기에 저장해 두고 Bearer 로 보낸다.
+# 슬라이딩 만료: 쓰는 동안 남은 기간이 TOKEN_RENEW_DAYS(150일) 미만이 되면
+# 인증이 통과할 때 만료일을 지금부터 다시 180일로 늘린다. 남은 기간이 넉넉하면
+# 아무것도 쓰지 않는다(매 요청 DB 쓰기 방지).
 APP_UID_PREFIX = "acct-"
 TOKEN_DAYS = 180
+TOKEN_RENEW_DAYS = 150
 EMAIL_MAX = 254
 NICK_MAX = 20
 PW_MIN = 8
@@ -483,12 +489,43 @@ def bearer_token():
     return ""
 
 
+def token_renew_due(expires_at, now):
+    """남은 기간이 TOKEN_RENEW_DAYS 미만이면 만료 연장이 필요하다."""
+    return int(expires_at or 0) - int(now) < TOKEN_RENEW_DAYS * 86400
+
+
+def extend_token_if_due(store, token_hash, expires_at, now):
+    """슬라이딩 만료 — 임박한 토큰만 지금부터 TOKEN_DAYS 로 다시 늘린다.
+
+    충분히 남았으면 아무것도 쓰지 않고, 연장이 실패해도 이 요청은 그대로 통과시킨다.
+    """
+    if not token_renew_due(expires_at, now):
+        return False
+    try:
+        store.token_extend(token_hash, int(now) + TOKEN_DAYS * 86400)
+        return True
+    except Exception as e:  # 저장소가 잠깐 막혀도 로그인/요청 자체는 깨지 않는다
+        try:
+            log.warning("token_extend 실패: %s", e)
+        except Exception:
+            pass
+        return False
+
+
 def auth_user(store):
-    """이 요청의 토큰이 가리키는 계정. 없거나 만료면 None."""
+    """이 요청의 토큰이 가리키는 계정. 없거나 만료면 None.
+
+    인증이 통과하면 토큰 만료를 슬라이딩 연장한다(남은 기간 150일 미만일 때만).
+    """
     tok = bearer_token()
     if not tok:
         return None
-    return store.user_by_token(hash_token(tok), int(time.time()))
+    now = int(time.time())
+    token_hash = hash_token(tok)
+    row = store.user_by_token(token_hash, now)
+    if row is not None:
+        extend_token_if_due(store, token_hash, row.get("_token_expires_at"), now)
+    return row
 
 
 def caller_uid(store=None):
@@ -971,9 +1008,17 @@ class SqliteStore:
 
     def user_by_token(self, token_hash, now):
         return self._one(
-            "SELECT u.* FROM auth_tokens t JOIN users u ON u.id = t.user_id"
+            "SELECT u.*, t.expires_at AS _token_expires_at FROM auth_tokens t"
+            " JOIN users u ON u.id = t.user_id"
             " WHERE t.token_hash=? AND t.expires_at > ?",
             (token_hash, int(now)),
+        )
+
+    def token_extend(self, token_hash, new_expires_at):
+        """토큰 만료 시각을 늘린다(슬라이딩 연장)."""
+        self.conn.execute(
+            "UPDATE auth_tokens SET expires_at=? WHERE token_hash=?",
+            (int(new_expires_at), token_hash),
         )
 
     def token_delete(self, token_hash):
@@ -1565,7 +1610,15 @@ class SupabaseStore:
         )
         if not t:
             return None
-        return self.user_by_id(int(t["user_id"]))
+        row = self.user_by_id(int(t["user_id"]))
+        if row is not None:
+            row["_token_expires_at"] = int(t.get("expires_at") or 0)
+        return row
+
+    def token_extend(self, token_hash, new_expires_at):
+        """토큰 만료 시각을 늘린다(슬라이딩 연장)."""
+        self._patch("auth_tokens", [("token_hash", "eq." + str(token_hash))],
+                    {"expires_at": int(new_expires_at)})
 
     def token_delete(self, token_hash):
         self._delete("auth_tokens", [("token_hash", "eq." + str(token_hash))])

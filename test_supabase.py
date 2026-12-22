@@ -16,6 +16,7 @@ import re
 import sys
 import tempfile
 import threading
+import time
 import urllib.parse
 from datetime import date  # noqa: F401  (문서용)
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -587,6 +588,78 @@ def run_all(server, c, mr):
     check("GET /api/auth/me → 내 계정", r.status_code == 200 and (r.get_json() or {}).get("user", {}).get("email") == "seonghun@test.com")
     r = c.get("/api/auth/me")
     check("토큰 없이 /api/auth/me → 401", r.status_code == 401)
+
+    # ── 토큰 슬라이딩 만료 ──
+    print("· 토큰 슬라이딩 만료 (Supabase)")
+    r = c.post("/api/auth/signup", json={"email": "slide@test.com", "password": "SlidePw2026!"})
+    tok_slide = (r.get_json() or {}).get("token") or ""
+    th_slide = server.hash_token(tok_slide)
+    srows = [t for t in mr.tables["auth_tokens"] if t["token_hash"] == th_slide]
+    check("슬라이딩 확인용 가입 → 토큰 1개 · 만료는 약 180일 뒤",
+          r.status_code == 200 and len(srows) == 1
+          and abs(int(srows[0]["expires_at"]) - (int(time.time()) + server.TOKEN_DAYS * 86400)) < 120,
+          str(srows[:1])[:120])
+
+    def token_patches():
+        return [p for m, p in mr.requests if m == "PATCH" and p.startswith("/rest/v1/auth_tokens?")]
+
+    n_patch0 = len(token_patches())
+    exp0_sb = int(srows[0]["expires_at"])
+    r = c.get("/api/auth/me", headers=H(tok_slide))
+    check("넉넉히 남은 토큰은 /api/auth/me 200 · auth_tokens PATCH 없음",
+          r.status_code == 200 and len(token_patches()) == n_patch0, str(token_patches()[n_patch0:]))
+    check("충분한 토큰의 만료 시각은 그대로", int(srows[0]["expires_at"]) == exp0_sb)
+
+    # 임박한 토큰(10일 남음) → 인증 통과와 함께 지금부터 180일로 연장
+    srows[0]["expires_at"] = int(time.time()) + 10 * 86400
+    before = int(time.time())
+    r = c.get("/api/auth/me", headers=H(tok_slide))
+    after = int(time.time())
+    check("임박한 토큰은 /api/auth/me 통과와 함께 자동 연장",
+          r.status_code == 200 and len(token_patches()) == n_patch0 + 1
+          and before + server.TOKEN_DAYS * 86400 <= int(srows[0]["expires_at"]) <= after + server.TOKEN_DAYS * 86400,
+          "status=%s patches=%s 남은일=%.1f" % (r.status_code, len(token_patches()) - n_patch0,
+                                              (int(srows[0]["expires_at"]) - time.time()) / 86400.0))
+    r = c.get("/api/room?code=000000", headers=H(tok_slide))
+    check("연장 직후 일반 API 에서는 추가 PATCH 없음",
+          r.status_code == 404 and len(token_patches()) == n_patch0 + 1,
+          "status=%s patches=%s" % (r.status_code, len(token_patches()) - n_patch0))
+
+    r = c.post("/api/room/create", json={"names": {"a": "슬", "b": "라이드"}}, headers=H(tok_slide))
+    slide_code = (r.get_json() or {}).get("code") or ""
+    check("슬라이딩 확인용 방 생성 → 6자리 코드", r.status_code == 200 and len(slide_code) == 6)
+    srows[0]["expires_at"] = int(time.time()) + 149 * 86400
+    r = c.get("/api/room?code=" + slide_code, headers=H(tok_slide))
+    check("일반 인증 API 통과 시에도 슬라이딩 연장",
+          r.status_code == 200 and len(token_patches()) == n_patch0 + 2,
+          "status=%s patches=%s" % (r.status_code, len(token_patches()) - n_patch0))
+
+    # 만료된 토큰 → 401 유지, 연장 없음
+    expired_at = int(time.time()) - 10
+    srows[0]["expires_at"] = expired_at
+    n_patch1 = len(token_patches())
+    r = c.get("/api/auth/me", headers=H(tok_slide))
+    check("만료된 토큰은 401 · 연장하지 않음",
+          r.status_code == 401 and len(token_patches()) == n_patch1 and int(srows[0]["expires_at"]) == expired_at,
+          "status=%s" % r.status_code)
+
+    # 연장 실패 → 요청은 그대로 통과
+    srows[0]["expires_at"] = int(time.time()) + 5 * 86400
+    keep_exp = int(srows[0]["expires_at"])
+    orig_extend = server.SupabaseStore.token_extend
+
+    def boom_extend(self, token_hash, new_expires_at):
+        raise server.SupabaseError("mock extend fail")
+
+    server.SupabaseStore.token_extend = boom_extend
+    try:
+        r = c.get("/api/auth/me", headers=H(tok_slide))
+    finally:
+        server.SupabaseStore.token_extend = orig_extend
+    check("연장이 실패해도 /api/auth/me 는 200",
+          r.status_code == 200 and (r.get_json() or {}).get("ok") is True, "status=%s" % r.status_code)
+    check("연장 실패 시 만료 시각은 그대로", int(srows[0]["expires_at"]) == keep_exp)
+    c.delete("/api/auth/me", headers=H(tok_slide))
 
     # 로그인한 채 방 만들기 → A · 계정에 방 코드 저장
     r = c.post("/api/room/create", json={"names": {"a": "성훈", "b": "하연"}, "startDate": "2021-03-11",

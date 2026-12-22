@@ -11,6 +11,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 
 os.environ.setdefault("DATA_DIR", tempfile.mkdtemp(prefix="couple-test-"))
 
@@ -134,6 +135,7 @@ def main():
     check("DATA_DIR 아래에 SQLite 파일 생성", os.path.exists(server.db_path()), server.db_path())
 
     auth_tests(c)
+    sliding_token_tests(c)
     memory_tests(c)
 
     print()
@@ -356,6 +358,108 @@ def auth_tests(c):
           r.status_code in (200, 204)
           and "authorization" in (r.headers.get("Access-Control-Allow-Headers") or "").lower()
           and "DELETE" in (r.headers.get("Access-Control-Allow-Methods") or ""))
+
+
+def sliding_token_tests(c):
+    """토큰 슬라이딩 만료 — 임박 연장 · 넉넉하면 무쓰기 · 만료 401 유지 · 실패해도 통과."""
+    def H(token):
+        return {"Authorization": "Bearer " + token}
+
+    print("· 토큰 슬라이딩 만료 (SQLite)")
+    r = c.post("/api/auth/signup", json={"email": "slide@test.com", "password": "SlidePw2026!"})
+    tok = (r.get_json() or {}).get("token") or ""
+    check("슬라이딩 확인용 가입 → 200 · 토큰", r.status_code == 200 and bool(tok))
+    th = server.hash_token(tok)
+
+    def expires():
+        conn = server.db()
+        try:
+            return int(conn.execute(
+                "SELECT expires_at FROM auth_tokens WHERE token_hash=?", (th,)).fetchone()[0])
+        finally:
+            conn.close()
+
+    def set_expires(val):
+        conn = server.db()
+        try:
+            conn.execute("UPDATE auth_tokens SET expires_at=? WHERE token_hash=?", (int(val), th))
+        finally:
+            conn.close()
+
+    exp0 = expires()
+    check("가입 직후 만료는 약 180일 뒤",
+          abs(exp0 - (int(time.time()) + server.TOKEN_DAYS * 86400)) < 120,
+          "남은 일수=%.1f" % ((exp0 - time.time()) / 86400.0))
+
+    calls = []
+    orig_extend = server.SqliteStore.token_extend
+
+    def spy(self, token_hash, new_expires_at):
+        calls.append((token_hash, new_expires_at))
+        return orig_extend(self, token_hash, new_expires_at)
+
+    server.SqliteStore.token_extend = spy
+    try:
+        # 1) 넉넉히 남은 토큰 — 인증을 통과해도 아무것도 쓰지 않는다
+        r = c.get("/api/auth/me", headers=H(tok))
+        check("넉넉히 남은 토큰으로 /api/auth/me → 200", r.status_code == 200)
+        r = c.get("/api/room?code=000000", headers=H(tok))
+        check("넉넉히 남은 토큰으로 일반 API 통과 (없는 방 → 404)", r.status_code == 404)
+        check("충분한 토큰은 만료 연장(쓰기)을 하지 않는다", len(calls) == 0, str(calls))
+        check("충분한 토큰의 만료 시각은 그대로", expires() == exp0)
+
+        # 2) 임박한 토큰(10일 남음) — 다음 인증에서 지금부터 180일로 연장
+        set_expires(int(time.time()) + 10 * 86400)
+        before = int(time.time())
+        r = c.get("/api/auth/me", headers=H(tok))
+        after = int(time.time())
+        new_exp = expires()
+        check("임박한 토큰도 /api/auth/me → 200 (요청은 그대로 통과)", r.status_code == 200)
+        check("임박한 토큰은 자동으로 한 번 연장된다", len(calls) == 1, str(calls))
+        check("새 만료 시각은 지금부터 +180일",
+              before + server.TOKEN_DAYS * 86400 <= new_exp <= after + server.TOKEN_DAYS * 86400,
+              "남은 일수=%.1f" % ((new_exp - time.time()) / 86400.0))
+
+        # 3) 연장 직후에는 다시 쓰지 않는다
+        r = c.get("/api/auth/me", headers=H(tok))
+        check("연장 직후 다시 요청해도 추가 연장 없음", r.status_code == 200 and len(calls) == 1, str(len(calls)))
+
+        # 4) 일반 인증 API 통과 시에도 슬라이딩 연장 (149일 남음)
+        r = c.post("/api/room/create", json={"names": {"a": "슬", "b": "라이드"}}, headers=H(tok))
+        slide_code = (r.get_json() or {}).get("code") or ""
+        check("슬라이딩 확인용 방 생성 → 6자리 코드", r.status_code == 200 and len(slide_code) == 6)
+        set_expires(int(time.time()) + 149 * 86400)
+        n_before = len(calls)
+        r = c.get("/api/room?code=" + slide_code, headers=H(tok))
+        check("일반 인증 API 통과 시에도 슬라이딩 연장",
+              r.status_code == 200 and len(calls) == n_before + 1, str(len(calls)))
+
+        # 5) 만료된 토큰 — 401 유지, 연장하지 않는다
+        expired_at = int(time.time()) - 10
+        set_expires(expired_at)
+        n_before = len(calls)
+        r = c.get("/api/auth/me", headers=H(tok))
+        check("만료된 토큰은 401 · 연장하지 않음",
+              r.status_code == 401 and len(calls) == n_before and expires() == expired_at,
+              "status=%s calls=%s" % (r.status_code, len(calls)))
+
+        # 6) 연장이 실패해도 로그인/요청 자체는 깨지지 않는다
+        set_expires(int(time.time()) + 5 * 86400)
+        keep_exp = expires()
+
+        def boom(self, token_hash, new_expires_at):
+            raise RuntimeError("db busy")
+
+        server.SqliteStore.token_extend = boom
+        r = c.get("/api/auth/me", headers=H(tok))
+        check("연장이 실패해도 /api/auth/me 는 200",
+              r.status_code == 200 and (r.get_json() or {}).get("ok") is True,
+              "status=%s" % r.status_code)
+        check("연장 실패 시 만료 시각은 그대로", expires() == keep_exp)
+    finally:
+        server.SqliteStore.token_extend = orig_extend
+
+    c.delete("/api/auth/me", headers=H(tok))
 
 
 def jpeg_data_url(n=240):
